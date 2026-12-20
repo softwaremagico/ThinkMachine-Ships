@@ -1,0 +1,95 @@
+package com.softwaremagico.tm.ships;
+
+import java.util.Objects;
+
+/** Sensor scan limits and detection levels; roll resolution is left to the caller. */
+public final class SensorRules {
+    public enum Information { GENERAL_CHARACTERISTICS, IDENTITY, ACTIVE_SYSTEMS, SYSTEM_DETAILS, COMPLETE }
+
+    private SensorRules() { }
+
+    public static int rollModifier(EquipmentCatalog.Sensor sensor) {
+        return switch (Objects.requireNonNull(sensor)) {
+            case RADAR -> -2;
+            case LASER_RADAR -> -1;
+            case DENSITOMETER -> 0;
+            case INFRARED -> 1;
+            case EMS -> 2;
+            case NEUTRINO -> 3;
+            case PSYCHIC -> throw new IllegalArgumentException("Psychic sensor modifier is not specified");
+        };
+    }
+
+    public static int maxDetectionLevel(EquipmentCatalog.Sensor sensor, boolean weaponLock) {
+        return switch (Objects.requireNonNull(sensor)) {
+            case RADAR -> weaponLock ? 3 : 1;
+            case LASER_RADAR -> weaponLock ? 3 : 2;
+            case DENSITOMETER -> 3;
+            case INFRARED -> 4;
+            case EMS, NEUTRINO -> 5;
+            case PSYCHIC -> throw new IllegalArgumentException("Psychic sensor detection level is not specified");
+        };
+    }
+
+    /** Empty when the scan fails or the sensor cannot detect the target. */
+    public static java.util.Optional<Information> information(EquipmentCatalog.Sensor sensor, int successes,
+                                                               boolean successful, double distanceAu, int sensorLevel) {
+        if (!Double.isFinite(distanceAu) || distanceAu < 0 || sensorLevel < 1) {
+            throw new IllegalArgumentException("Invalid range or sensor level");
+        }
+        sensor.atLevel(sensorLevel);
+        if (!successful || distanceAu > sensorLevel) {
+            return java.util.Optional.empty();
+        }
+        int level = Math.min(Math.max(0, successes), maxDetectionLevel(sensor, false));
+        return java.util.Optional.of(switch (level) {
+            case 0, 1 -> Information.GENERAL_CHARACTERISTICS;
+            case 2 -> Information.IDENTITY;
+            case 3 -> Information.ACTIVE_SYSTEMS;
+            case 4 -> Information.SYSTEM_DETAILS;
+            default -> Information.COMPLETE;
+        });
+    }
+
+    public static boolean canTraceSublight(int successes, int turnsElapsed) {
+        return turnsElapsed >= 0 && turnsElapsed <= 4 && successes >= 10;
+    }
+
+    public static boolean canTraceJump(int successes, int turnsElapsed, boolean portalUsedSince) {
+        return turnsElapsed >= 0 && turnsElapsed <= 5 && !portalUsedSince && successes >= 15;
+    }
+
+    public static int weaponLockBonus(boolean selfPropelled) {
+        return selfPropelled ? 2 : 1;
+    }
+
+    /** Interplanetary transmission range in DTJ after ECM interference. */
+    public static double communicationRange(EquipmentCatalog.Sensor sensor, int sensorLevel, int ecmLevel) {
+        Objects.requireNonNull(sensor).atLevel(sensorLevel);
+        if (sensor == EquipmentCatalog.Sensor.RADAR || sensor == EquipmentCatalog.Sensor.PSYCHIC || ecmLevel < 0) {
+            throw new IllegalArgumentException("Invalid sensor or ECM level");
+        }
+        return Math.max(0, sensorLevel / 2.0 - ecmLevel);
+    }
+
+    public static double proximityDistance(int d20) {
+        if (d20 < 1 || d20 > 20) {
+            throw new IllegalArgumentException("Roll must be a d20 result");
+        }
+        return d20 / 2.0;
+    }
+
+    public static int weaponLockLevel(int scanLevel, int defenderVictoryPoints) {
+        if (scanLevel < 0 || defenderVictoryPoints < 0) {
+            throw new IllegalArgumentException("Scan and victory points cannot be negative");
+        }
+        return Math.max(0, scanLevel - defenderVictoryPoints);
+    }
+
+    public static int tacticalDamageBonus(int successes) {
+        if (successes < 0) {
+            throw new IllegalArgumentException("Successes cannot be negative");
+        }
+        return successes;
+    }
+}

@@ -1,0 +1,34 @@
+package com.softwaremagico.tm.ships;
+
+/** Operational limits of auxiliary propulsion systems. */
+public final class PropulsionRules {
+    public static final int JET_FREE_TURNS = 3;
+    public static final int AFTERBURNER_DURATION_TURNS = 6;
+
+    private PropulsionRules() { }
+
+    public static int afterburnerUses(boolean doubled) {
+        return doubled ? 20 : 10;
+    }
+
+    /** In an atmosphere the jets are destroyed; otherwise a roll is needed after three turns. */
+    public static boolean jetsSurvive(int turn, boolean atmosphere, Integer d20) {
+        if (turn < 1) {
+            throw new IllegalArgumentException("Invalid turn");
+        }
+        if (atmosphere) {
+            return false;
+        }
+        if (turn <= JET_FREE_TURNS) {
+            return true;
+        }
+        if (d20 == null || d20 < 1 || d20 > 20) {
+            throw new IllegalArgumentException("A d20 roll is required after turn three");
+        }
+        return d20 <= 13;
+    }
+
+    public static boolean afterburnerDisablesEngines(boolean pilotingFumble) {
+        return pilotingFumble;
+    }
+}

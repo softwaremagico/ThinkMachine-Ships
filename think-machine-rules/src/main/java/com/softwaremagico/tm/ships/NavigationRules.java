@@ -1,0 +1,109 @@
+package com.softwaremagico.tm.ships;
+
+/** Navigation and transportation formulas from chapter 6. */
+public final class NavigationRules {
+    public enum NavigationResult { CRITICAL_SUCCESS, SUCCESS, FAILURE, CRITICAL_FAILURE }
+    public enum Cabin {
+        CARGO(0.5), DORMITORY(1), CABIN(2), SUITE(4);
+        private final double multiplier;
+        Cabin(double multiplier) { this.multiplier = multiplier; }
+    }
+
+    public enum TransportSize {
+        VEHICLE(100, 25), SHUTTLE(200, 100), FREIGHTER(500, 250),
+        TRANSPORT(1500, 750), HEAVY_FREIGHTER(3000, 1500);
+        private final int jumpPrice, dayPrice;
+        TransportSize(int jumpPrice, int dayPrice) {
+            this.jumpPrice = jumpPrice;
+            this.dayPrice = dayPrice;
+        }
+        public int jumpPrice() { return jumpPrice; }
+        public double sublightPrice(double days) {
+            requireNonNegative(days);
+            return dayPrice * days;
+        }
+    }
+
+    private NavigationRules() { }
+
+    /** Continuous formula underlying the rounded travel-time table. */
+    public static double travelDays(double daysAtTenPercent, double speedPercent) {
+        requireNonNegative(daysAtTenPercent);
+        if (!Double.isFinite(speedPercent) || speedPercent <= 0) {
+            throw new IllegalArgumentException("Speed must be positive");
+        }
+        return daysAtTenPercent * 10 / speedPercent;
+    }
+
+    public static double combatNavigationSuccesses(double travelDays) {
+        requireNonNegative(travelDays);
+        return 15 * travelDays;
+    }
+
+    public static int emergencyMiniJumpSuccesses() { return 10; }
+
+    /** A critical failure has narrative consequences and no specified speed. */
+    public static int adjustedSublightSpeed(int speedPercent, NavigationResult result) {
+        if (speedPercent < 0) {
+            throw new IllegalArgumentException("Invalid speed");
+        }
+        return switch (java.util.Objects.requireNonNull(result)) {
+            case CRITICAL_SUCCESS -> Math.addExact(speedPercent, 2);
+            case SUCCESS -> speedPercent;
+            case FAILURE -> Math.max(0, speedPercent - 2);
+            case CRITICAL_FAILURE -> throw new IllegalArgumentException("Critical failure has no specified speed");
+        };
+    }
+
+    /** Damage bypasses armor and shields. A critical failure destroys the ship instead. */
+    public static int emergencyJumpHullDamage(int roll, int humanity, boolean criticalFailure) {
+        if (roll < 1 || roll > 20 || humanity < 1 || humanity > 20 || criticalFailure) {
+            throw new IllegalArgumentException("Invalid roll or destructive critical failure");
+        }
+        return Math.max(0, roll - humanity);
+    }
+
+    public static double passengerSublightPrice(double standardDays, Cabin cabin) {
+        requireNonNegative(standardDays);
+        return 10 * standardDays * java.util.Objects.requireNonNull(cabin).multiplier;
+    }
+
+    public static double passengerJumpPrice(Cabin cabin) {
+        return 20 * java.util.Objects.requireNonNull(cabin).multiplier;
+    }
+
+    /** A passage contract covers the dormitory and loses one covered day per companion. */
+    public static int passageContractCoveredDays(int contractLevel, int companions, Cabin cabin) {
+        if (contractLevel < 0 || companions < 0) {
+            throw new IllegalArgumentException("Invalid contract level or companion count");
+        }
+        return java.util.Objects.requireNonNull(cabin) == Cabin.DORMITORY
+                ? Math.max(0, contractLevel - companions) : 0;
+    }
+
+    public static boolean passageContractCoversJump(int contractLevel, Cabin cabin) {
+        if (contractLevel < 1) {
+            throw new IllegalArgumentException("A valid passage contract is required");
+        }
+        return java.util.Objects.requireNonNull(cabin) == Cabin.DORMITORY;
+    }
+
+    public static double stationDockingPrice(Ship ship, double days, boolean landingBay) {
+        requireNonNegative(days);
+        return java.util.Objects.requireNonNull(ship).size().damageModifier() * days * (landingBay ? 20 : 5);
+    }
+
+    public static double messagePrice(int jumps, double travelDaysToMeeting, boolean packageDelivery, boolean radio) {
+        if (jumps < 0) {
+            throw new IllegalArgumentException("Jumps cannot be negative");
+        }
+        requireNonNegative(travelDaysToMeeting);
+        return 2 * (jumps + travelDaysToMeeting) * (packageDelivery ? 2 : 1) * (radio ? 3 : 1);
+    }
+
+    private static void requireNonNegative(double value) {
+        if (!Double.isFinite(value) || value < 0) {
+            throw new IllegalArgumentException("Value must be finite and non-negative");
+        }
+    }
+}

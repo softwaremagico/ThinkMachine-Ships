@@ -1,0 +1,104 @@
+package com.softwaremagico.tm.ships;
+
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class SystemsTest {
+    @Test
+    public void bays() {
+        Ship carrier = new Ship(ShipSize.TRANSPORT, 6, false, false);
+        assertEquals(Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.SHUTTLE).installedHp(), 6.0);
+        expectThrows(IllegalArgumentException.class,
+                () -> Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.FREIGHTER));
+        assertEquals(Bay.landingCapacity(Bay.Size.FREIGHTER, Bay.Size.VEHICLE, true), 4);
+        assertEquals(Bay.landingCapacity(Bay.Size.FREIGHTER, Bay.Size.SHUTTLE, false), 0);
+    }
+
+    @Test
+    public void expansionLimits() {
+        Ship ship = new Ship(ShipSize.FREIGHTER, 5, false, false);
+        assertEquals(ExpansionRules.create(ship, ExpansionRules.Type.INTERNAL_CARGO, 4, 8).equipment().installedPrice(), 4000.0);
+        expectThrows(IllegalArgumentException.class,
+                () -> ExpansionRules.create(ship, ExpansionRules.Type.INTERNAL_CARGO, 4, 9));
+        assertEquals(ExpansionRules.combine(ship, ExpansionRules.Type.INTERNAL_CARGO, 4, 4, 4).hp(), 8);
+        expectThrows(IllegalArgumentException.class,
+                () -> ExpansionRules.combine(ship, ExpansionRules.Type.INTERNAL_CARGO, 4, 5, 5));
+        assertEquals(ExpansionRules.create(ship, ExpansionRules.Type.REINFORCED_HULL, 5, 5).hp(), 5);
+    }
+
+    @Test
+    public void shieldsAndCloaking() {
+        ShieldState state = ShieldState.charged(EquipmentCatalog.Shield.DWARF).hit(20);
+        assertFalse(state.active());
+        assertEquals(state.recharge(2).vitality(), 1.0);
+        ShieldState charged = ShieldState.charged(EquipmentCatalog.Shield.DWARF);
+        ShieldState.HitResult finalHit = charged.resolveHit(20, false);
+        assertTrue(finalHit.blocked());
+        assertEquals(finalHit.hullDamage(), 0.0);
+        assertFalse(finalHit.shield().active());
+        assertEquals(charged.resolveHit(4, true).hullDamage(), 4.0);
+        assertEquals(finalHit.shield().resolveHit(2, false).hullDamage(), 2.0);
+        Ship ship = new Ship(ShipSize.TRANSPORT, 6, false, false);
+        assertEquals(CloakingField.SPECTRAL.equipment(ship, 2).installedHp(), 8.0);
+        assertEquals(CloakingField.SPECTRAL.lightSensorModifier(2), -6);
+        assertTrue(CloakingField.PHASE.shieldsDisabled());
+    }
+
+    @Test
+    public void operatingCostsAndRam() {
+        assertEquals(StandardCosts.food(10, 7), 14.0);
+        assertEquals(StandardCosts.jumpMap(4), 400);
+        assertEquals(StandardCosts.probe(500, 14, false), 590);
+        assertEquals(StandardCosts.probe(500, 14, true), 860);
+        expectThrows(IllegalArgumentException.class, () -> StandardCosts.probe(0, 11, false));
+        Ship attacker = new Ship(ShipSize.FREIGHTER, 5, false, false);
+        Ship target = new Ship(ShipSize.TRANSPORT, 5, false, false);
+        CombatRules.RamDamage result = CombatRules.ram(attacker, target, 2, 1, 1, false, false, 0);
+        assertEquals(result.attacker(), 7.0);
+        assertEquals(result.target(), 9.0);
+    }
+
+    @Test
+    public void automationAndFactionTechnology() {
+        assertEquals(AutomationCatalog.autoGunner(9, 3).technologyLevel(), 5);
+        assertEquals(AutomationCatalog.autoGunner(9, 3).installedPrice(), 2700.0);
+        assertEquals(AutomationCatalog.combatPilot(new Ship(ShipSize.TRANSPORT, 4, false, false), 8).installedPrice(), 9600.0);
+        assertEquals(ShipyardTechnology.HAWKWOOD.shipyard(true, 4).level(Shipyard.Category.SHIELDS), 7);
+        expectThrows(IllegalArgumentException.class, () -> AutomationCatalog.dataAnalyst(14));
+    }
+
+    @Test
+    public void missilesAndMines() {
+        assertEquals(Missile.SWARM.hits(), 4);
+        assertEquals(Missile.SPARROW.price(true), 500);
+        assertEquals(Missile.SPARROW.difficultyModifier(true, true), 5);
+        expectThrows(IllegalArgumentException.class, () -> Missile.PLASMA_BOMB.price(true));
+        Minefield field = new Minefield(5, 4);
+        assertEquals(field.ammunitionUsed(), 20L);
+        assertEquals(field.damageDicePerHit(), 8L);
+        assertTrue(field.hits(5));
+        assertFalse(field.hits(6));
+    }
+
+    @Test
+    public void additionalEquipment() {
+        Ship shuttle = new Ship(ShipSize.SHUTTLE, 4, false, false);
+        assertEquals(EscapePod.SINGLE.equipment().installedHp(), 0.5);
+        assertEquals(EscapePod.SINGLE.suppliesDuration(), "1 week");
+        assertEquals(EscapePod.LIFEBOAT.suppliesDuration(), "1 month");
+        assertEquals(SupplyUpgrade.EXPEDITION.duration(), "4 months");
+        assertEquals(SupplyUpgrade.EXPEDITION.equipment(shuttle).technologyLevel(), 6);
+        assertEquals(EquipmentCatalog.ecm(5).technologyLevel(), 6);
+        expectThrows(IllegalArgumentException.class, () -> EquipmentCatalog.ecm(7));
+        assertEquals(EquipmentCatalog.propulsionJets(shuttle, 2).installedHp(), 0.5);
+        assertEquals(EquipmentCatalog.quantumDetonator(shuttle, true).technologyLevel(), 6);
+        assertEquals(EquipmentCatalog.mineLayer(1, true).installedHp(), 110.0);
+        assertEquals(EquipmentCatalog.mineLayer(1, true).installedPrice(), 24000.0);
+        assertEquals(EquipmentCatalog.afterburner(shuttle, 5, true, 1).installedPrice(), 1000.0);
+        assertEquals(AutomationCatalog.autopilot(4, true, true).installedPrice(), 1500.0);
+        assertEquals(AutomationCatalog.mapper(4, true).installedPrice(), 2200.0);
+        expectThrows(IllegalArgumentException.class, () -> EquipmentCatalog.afterburner(
+                new Ship(ShipSize.TRANSPORT, 4, false, false), 5, false, 1));
+    }
+}

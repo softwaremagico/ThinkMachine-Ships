@@ -1,0 +1,89 @@
+package com.softwaremagico.tm.ships;
+
+import java.util.Objects;
+
+/** Deterministic parts of damage and repair; callers resolve dice and skill rolls. */
+public final class CombatRules {
+    public enum Location {
+        HULL, ENGINES, SENSORS, LIFE_SUPPORT, WEAPONS, CARGO, MANEUVER_THRUSTERS,
+        JUMP_DRIVE, SHIELD_GENERATOR, COMPUTERS, BRIDGE
+    }
+    public enum Damage { INTACT, LIGHT, MEDIUM, SERIOUS, DESTROYED }
+    public enum Repair { LIGHT, MEDIUM, SERIOUS, NEW }
+
+    private static final int[][] REPAIR_SUCCESSES = {
+        {5, 10, 25, 30}, {10, 25, 50, 60}, {25, 50, 100, 150},
+        {50, 100, 200, 300}, {100, 200, 400, 600}, {200, 400, 800, 1200}
+    };
+
+    private CombatRules() { }
+
+    public static Location hitLocation(int d20, boolean shuttleInLargeBattle, boolean hasComputers) {
+        if (d20 < 1 || d20 > 20) {
+            throw new IllegalArgumentException("Roll must be a d20 result");
+        }
+        if (shuttleInLargeBattle || d20 <= 10) {
+            return Location.HULL;
+        }
+        return switch (d20) {
+            case 11 -> Location.ENGINES;
+            case 12 -> Location.SENSORS;
+            case 13 -> Location.LIFE_SUPPORT;
+            case 14 -> Location.WEAPONS;
+            case 15 -> Location.CARGO;
+            case 16 -> Location.MANEUVER_THRUSTERS;
+            case 17 -> Location.JUMP_DRIVE;
+            case 18 -> Location.SHIELD_GENERATOR;
+            case 19 -> hasComputers ? Location.COMPUTERS : Location.HULL;
+            default -> Location.BRIDGE;
+        };
+    }
+
+    public static Damage systemDamage(double accumulatedDamage, double systemDamageModifier) {
+        if (!Double.isFinite(accumulatedDamage) || accumulatedDamage < 0
+                || !Double.isFinite(systemDamageModifier) || systemDamageModifier <= 0) {
+            throw new IllegalArgumentException("Invalid damage or system damage modifier");
+        }
+        return Damage.values()[(int) Math.min(4, Math.floor(accumulatedDamage / systemDamageModifier))];
+    }
+
+    public static int repairSuccesses(ShipSize size, Repair repair) {
+        return REPAIR_SUCCESSES[Objects.requireNonNull(size).ordinal()][Objects.requireNonNull(repair).ordinal()];
+    }
+
+    public static int repairPatches(Damage damage, int damageModifier) {
+        if (damageModifier <= 0) {
+            throw new IllegalArgumentException("Damage modifier must be positive");
+        }
+        return switch (Objects.requireNonNull(damage)) {
+            case LIGHT -> 0;
+            case MEDIUM -> damageModifier;
+            case SERIOUS -> 2 * damageModifier;
+            default -> throw new IllegalArgumentException("System is intact or must be replaced");
+        };
+    }
+
+    public static int maximumRepairWorkers(Ship ship, boolean hull) {
+        return Objects.requireNonNull(ship).size().damageModifier() * (hull ? 2 : 1);
+    }
+
+    public record RamDamage(double attacker, double target) { }
+
+    /** Damage dice before armor and other mitigation, using armor values supplied by the caller. */
+    public static RamDamage ram(Ship attacker, Ship target, int victoryPoints, double attackerArmor,
+                                double targetArmor, boolean ramProw, boolean kamikaze, double tractorAdjustment) {
+        Objects.requireNonNull(attacker);
+        Objects.requireNonNull(target);
+        if (attacker.station() || attacker.size().ordinal() > target.size().ordinal() + 1
+                || victoryPoints < 0 || !Double.isFinite(attackerArmor) || attackerArmor < 0
+                || !Double.isFinite(targetArmor) || targetArmor < 0 || !Double.isFinite(tractorAdjustment)) {
+            throw new IllegalArgumentException("Invalid ram");
+        }
+        double attackerDamage = target.size().damageModifier() * (ramProw ? 1 : 2)
+                - victoryPoints + targetArmor + tractorAdjustment;
+        double targetDamage = attacker.size().damageModifier() * (ramProw ? 4 : 3)
+                + victoryPoints + attackerArmor + tractorAdjustment;
+        double multiplier = kamikaze ? 2 : 1;
+        return new RamDamage(Math.max(0, attackerDamage) * multiplier, Math.max(0, targetDamage) * multiplier);
+    }
+}

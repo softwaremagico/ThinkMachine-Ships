@@ -1,0 +1,209 @@
+package com.softwaremagico.tm.ships;
+
+import java.util.List;
+import java.util.Objects;
+
+/** A hull and its installed systems. */
+public record ShipDesign(Ship hull, List<Equipment> equipment) {
+    public ShipDesign {
+        Objects.requireNonNull(hull);
+        equipment = List.copyOf(equipment);
+        if (equipment.stream().mapToDouble(Equipment::installedHp).sum() > hull.hp()) {
+            throw new IllegalArgumentException("Installed equipment exceeds hull HP");
+        }
+        if (equipment.stream().filter(e -> e.category() == Shipyard.Category.SHIELDS).count() > 1) {
+            throw new IllegalArgumentException("A ship can have only one shield");
+        }
+        if (has(equipment, "Combat pilot", Shipyard.Category.AUTOMATION)
+                && !has(equipment, "Autopilot", Shipyard.Category.AUTOMATION)) {
+            throw new IllegalArgumentException("Combat pilot requires an autopilot");
+        }
+        if (has(equipment, "SPECTRAL", Shipyard.Category.STEALTH)
+                && has(equipment, "GRAVITIC", Shipyard.Category.STEALTH)) {
+            throw new IllegalArgumentException("Spectral and gravitic fields cannot be combined");
+        }
+        if (!hull.military() && (has(equipment, "ASSAULT", Shipyard.Category.SHIELDS)
+                || has(equipment, "BATTLE", Shipyard.Category.SHIELDS)
+                || has(equipment, "ASSAULT", Shipyard.Category.CONSTRUCTION)
+                || has(equipment, "BATTLE", Shipyard.Category.CONSTRUCTION))) {
+            throw new IllegalArgumentException("Civilian ships cannot install assault or battle armor or shields");
+        }
+        if (has(equipment, "Landing gear", Shipyard.Category.CONSTRUCTION)
+                && hull.size().ordinal() > ShipSize.TRANSPORT.ordinal()) {
+            throw new IllegalArgumentException("Ship is too large for landing gear");
+        }
+        if (has(equipment, "Aquatic hull", Shipyard.Category.CONSTRUCTION)
+                && hull.size().ordinal() > ShipSize.HEAVY_FREIGHTER.ordinal()) {
+            throw new IllegalArgumentException("Ship is too large for an aquatic hull");
+        }
+        for (Equipment item : equipment) {
+            Equipment expected = expectedHullEquipment(hull, item);
+            if (expected != null && !item.equals(item.supertechnology() ? expected.miniaturized() : expected)) {
+                throw new IllegalArgumentException("Hull-dependent equipment has incorrect HP or price: " + item.name());
+            }
+            validateBay(hull, item);
+            validateCloakingField(hull, item);
+            validateShield(hull, item);
+        }
+        validateExpansions(hull, equipment);
+        validateAutomation(hull, equipment);
+    }
+
+    private static void validateAutomation(Ship hull, List<Equipment> equipment) {
+        int total = 0;
+        int maxTech = 4;
+        for (Equipment item : equipment) {
+            if (!item.name().equals("Automated systems") || item.category() != Shipyard.Category.AUTOMATION) {
+                continue;
+            }
+            if (item.hp() > Integer.MAX_VALUE || item.hp() != Math.rint(item.hp())) {
+                throw new IllegalArgumentException("Invalid automation HP");
+            }
+            int hp = (int) item.hp();
+            if (!item.equals(EquipmentCatalog.automation(hp, item.technologyLevel()))) {
+                throw new IllegalArgumentException("Invalid automated system");
+            }
+            total = Math.addExact(total, hp);
+            maxTech = Math.max(maxTech, item.technologyLevel());
+        }
+        if (total > 0) {
+            CrewRules.automatedRequirements(hull.size(), total, maxTech);
+        }
+    }
+
+    private static void validateExpansions(Ship hull, List<Equipment> equipment) {
+        for (ExpansionRules.Type type : ExpansionRules.Type.values()) {
+            List<Equipment> expansions = equipment.stream()
+                    .filter(item -> item.name().equals(type.name()))
+                    .toList();
+            if (expansions.isEmpty()) {
+                continue;
+            }
+            int totalHp = 0;
+            int maxTech = 4;
+            for (Equipment item : expansions) {
+                if (item.hp() > Integer.MAX_VALUE || item.hp() != Math.rint(item.hp())) {
+                    throw new IllegalArgumentException("Invalid expansion HP: " + type);
+                }
+                int hp = (int) item.hp();
+                Equipment expected = ExpansionRules.create(hull, type, item.technologyLevel(), hp).equipment();
+                if (!item.equals(expected)) {
+                    throw new IllegalArgumentException("Invalid expansion: " + type);
+                }
+                totalHp = Math.addExact(totalHp, hp);
+                maxTech = Math.max(maxTech, item.technologyLevel());
+            }
+            ExpansionRules.create(hull, type, maxTech, totalHp);
+        }
+    }
+
+    private static boolean has(List<Equipment> equipment, String name, Shipyard.Category category) {
+        return equipment.stream().anyMatch(e -> e.name().equals(name) && e.category() == category);
+    }
+
+    private static void validateBay(Ship hull, Equipment item) {
+        if (item.category() != Shipyard.Category.CONSTRUCTION) {
+            return;
+        }
+        for (Bay.Type type : Bay.Type.values()) {
+            for (Bay.Size size : Bay.Size.values()) {
+                if (item.name().equals(type + " bay " + size)) {
+                    if (!item.equals(Bay.equipment(hull, type, size))) {
+                        throw new IllegalArgumentException("Invalid bay: " + item.name());
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    private static void validateCloakingField(Ship hull, Equipment item) {
+        if (item.category() != Shipyard.Category.STEALTH) {
+            return;
+        }
+        for (CloakingField field : CloakingField.values()) {
+            if (item.name().equals(field.name())) {
+                double level = item.hp() / hull.size().damageModifier();
+                if (level != Math.rint(level) || level < 1 || level > 3) {
+                    throw new IllegalArgumentException("Invalid cloaking field level for this hull");
+                }
+                Equipment expected = field.equipment(hull, (int) level);
+                if (!item.equals(item.supertechnology() ? expected.miniaturized() : expected)) {
+                    throw new IllegalArgumentException("Invalid cloaking field: " + item.name());
+                }
+                return;
+            }
+        }
+    }
+
+    private static void validateShield(Ship hull, Equipment item) {
+        if (item.category() != Shipyard.Category.SHIELDS) {
+            return;
+        }
+        for (EquipmentCatalog.Shield shield : EquipmentCatalog.Shield.values()) {
+            if (item.name().equals(shield.name())) {
+                Equipment expected = shield.equipment(hull);
+                if (!item.equals(item.supertechnology() ? expected.miniaturized() : expected)) {
+                    throw new IllegalArgumentException("Invalid shield: " + item.name());
+                }
+                return;
+            }
+        }
+    }
+
+    private static Equipment expectedHullEquipment(Ship hull, Equipment item) {
+        if (item.category() != Shipyard.Category.CONSTRUCTION) {
+            return null;
+        }
+        for (EquipmentCatalog.Armor armor : EquipmentCatalog.Armor.values()) {
+            if (armor.name().equals(item.name())) {
+                return armor.equipment(hull);
+            }
+        }
+        return switch (item.name()) {
+            case "Landing gear" -> EquipmentCatalog.landingGear(hull);
+            case "Aquatic hull" -> EquipmentCatalog.aquaticHull(hull);
+            case "Aerodynamic hull" -> EquipmentCatalog.aerodynamicHull(hull);
+            case "Reinforced prow" -> EquipmentCatalog.reinforcedProw(hull);
+            default -> null;
+        };
+    }
+
+    public double usedHp() {
+        return equipment.stream().mapToDouble(Equipment::installedHp).sum();
+    }
+
+    public double price() {
+        return hull.basePrice() + equipment.stream().mapToDouble(Equipment::installedPrice).sum();
+    }
+
+    public double weaponPrice() {
+        return equipment.stream().filter(Equipment::weapon).mapToDouble(Equipment::installedPrice).sum();
+    }
+
+    public double weaponHp() {
+        return equipment.stream().filter(Equipment::weapon).mapToDouble(Equipment::installedHp).sum();
+    }
+
+    /** The manual does not state whether the 20% limit refers to price or HP. */
+    public boolean compliesWithCivilianWeaponLimit(WeaponLimitBasis basis) {
+        Objects.requireNonNull(basis);
+        if (hull.military()) {
+            return true;
+        }
+        return switch (basis) {
+            case PRICE -> weaponPrice() <= price() * 0.2;
+            case HULL_HP -> weaponHp() <= hull.hp() * 0.2;
+        };
+    }
+
+    public enum WeaponLimitBasis { PRICE, HULL_HP }
+
+    public double constructionTimeHp() {
+        return equipment.stream().mapToDouble(Equipment::constructionTimeHp).sum();
+    }
+
+    public boolean canInstallAt(Shipyard yard) {
+        return equipment.stream().allMatch(e -> yard.canInstall(e.category(), e.effectiveTechnologyLevel()));
+    }
+}

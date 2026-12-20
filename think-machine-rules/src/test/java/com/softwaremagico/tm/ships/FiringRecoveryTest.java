@@ -1,0 +1,52 @@
+package com.softwaremagico.tm.ships;
+
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class FiringRecoveryTest {
+    @Test
+    public void firingModes() {
+        assertEquals(FiringRules.rockets(FiringRules.Mode.SALVO, 6), new FiringRules.Attack(6, 0, 3));
+        assertEquals(FiringRules.missiles(FiringRules.Mode.BURST, 3), new FiringRules.Attack(3, 1, 1));
+        assertEquals(FiringRules.rockets(FiringRules.Mode.FULL, 2).ammunition(), 2);
+        expectThrows(IllegalArgumentException.class, () -> FiringRules.missiles(FiringRules.Mode.FULL, 12));
+        expectThrows(IllegalArgumentException.class, () -> FiringRules.rockets(FiringRules.Mode.SALVO, 5));
+        assertEquals(FiringRules.range(Weapon.LIGHT_MESON, 5), new FiringRules.Range(true, -4));
+        assertFalse(FiringRules.range(Weapon.LIGHT_LASER, 2).allowed());
+        assertFalse(FiringRules.range(Weapon.LIGHT_MESON, 5.1).allowed());
+        assertEquals(FiringRules.aimedShotModifier(CombatRules.Location.HULL), -2);
+        assertEquals(FiringRules.aimedShotModifier(CombatRules.Location.SENSORS), -6);
+        assertEquals(FiringRules.antiArmorProtection(5), 3);
+        assertEquals(FiringRules.defensiveBeamModifier(false, true), -3);
+        assertEquals(FiringRules.laserDamageModifier(FiringRules.LaserEnvironment.NEBULA), -3);
+        assertEquals(FiringRules.repeatingBlaster(FiringRules.RepeatingBlasterMode.LONG_BURST),
+                new FiringRules.BlasterAttack(-2, 3, false));
+        assertTrue(FiringRules.rechargeCapacitor(14));
+        assertFalse(FiringRules.rechargeCapacitor(15));
+        assertEquals(FiringRules.electromagneticTorpedoSystemHits(true, true), 8);
+        assertEquals(FiringRules.electromagneticTorpedoSystemHits(false, true), 0);
+        assertEquals(FiringRules.ballisticBurstAmmunition(), 100);
+    }
+
+    @Test
+    public void salvageAndRepairs() {
+        assertEquals(RecoveryRules.salvage(1), RecoveryRules.Salvage.INTACT);
+        assertEquals(RecoveryRules.salvage(4), RecoveryRules.Salvage.SERIOUS_DAMAGE);
+        assertEquals(RecoveryRules.salvage(5), RecoveryRules.Salvage.PARTS);
+        assertEquals(RecoveryRules.salvage(6), RecoveryRules.Salvage.VAPORIZED);
+        assertTrue(RecoveryRules.nanoengineerRepair(5, true));
+        assertFalse(RecoveryRules.nanoengineerRepair(5, false));
+        assertEquals(RecoveryRules.Patch.HIGH_TECH.tons(3), 1.5);
+    }
+
+    @Test
+    public void stealthTreatment() {
+        Ship ship = new Ship(ShipSize.TRANSPORT, 6, false, false);
+        Equipment treatment = StealthHull.SIGNATURE_REDUCTION.equipment(ship, 2, 10);
+        assertEquals(treatment.installedHp(), 4.0);
+        assertEquals(treatment.installedPrice(), 24000.0);
+        assertEquals(StealthHull.REFRACTOR.visualModifier(2), -4);
+        expectThrows(IllegalArgumentException.class, () -> StealthHull.SIGNATURE_REDUCTION.visualModifier(4));
+    }
+}
