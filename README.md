@@ -1,6 +1,8 @@
 # Think Machine Ships
 
-Proyecto Maven independiente, organizado como ThinkMachine-4E: POM agregador y módulo Java `think-machine-rules`. Usa Java 17 y TestNG.
+[![Maven tests](https://github.com/softwaremagico/ThinkMachine-Ships/actions/workflows/maven.yml/badge.svg)](https://github.com/softwaremagico/ThinkMachine-Ships/actions/workflows/maven.yml)
+
+Proyecto Maven independiente, organizado como ThinkMachine-4E: POM agregador y módulo Java `think-machine-rules`. Usa Java 17 y TestNG. Licencia GPL-3.0.
 
 ```sh
 mvn test
