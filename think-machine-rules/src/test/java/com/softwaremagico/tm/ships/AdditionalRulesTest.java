@@ -127,6 +127,10 @@ public class AdditionalRulesTest {
         assertEquals(field.ammunitionUsed(), 20);
         assertEquals(field.damageDicePerHit(), 8);
         assertEquals(field.detectionSuccessesRequired(), 7);
+        assertFalse(Minefield.canBeDetectedBy(EquipmentCatalog.Sensor.RADAR));
+        assertTrue(Minefield.canBeDetectedBy(EquipmentCatalog.Sensor.DENSITOMETER));
+        assertEquals(field.afterShipsDestroyed(20).density(), 2);
+        assertEquals(field.afterShipsDestroyed(0).density(), 4);
         assertTrue(field.hits(5));
         assertEquals(field.impactHits(5), 1);
         assertEquals(field.impactHits(1), 5);
@@ -228,6 +232,8 @@ public class AdditionalRulesTest {
         assertEquals(design.speedPercent(), 12);
         assertEquals(design.jumpCount(), 1);
         assertEquals(design.supplyWeeks(), 6);
+        assertEquals(PropulsionRules.afterburnerUses(false), 10);
+        assertEquals(PropulsionRules.afterburnerUses(true, 2), 40);
         assertEquals(new ShipDesign(ship, java.util.List.of()).supplyWeeks(), 2);
     }
 
@@ -243,6 +249,30 @@ public class AdditionalRulesTest {
         assertEquals(NavigationRules.navigationBonus(new int[] {2, 4}, 2, false, true), 2);
         expectThrows(IllegalArgumentException.class,
                 () -> NavigationRules.navigationBonus(new int[] {5}, 0, false, false));
+    }
+
+    @Test
+    public void pursuitDodgeAndForcedEnginesInCombat() {
+        assertEquals(CombatRules.pursuitVictoryPoints(2, 3), 5);
+        assertTrue(CombatRules.enginesDisabledByFumble(true));
+        assertFalse(CombatRules.enginesDisabledByFumble(false));
+        assertTrue(CombatRules.dodgeSucceeds(4, 3));
+        assertFalse(CombatRules.dodgeSucceeds(3, 3));
+        expectThrows(IllegalArgumentException.class, () -> CombatRules.dodgeSucceeds(-1, 0));
+    }
+
+    @Test
+    public void gunnersDerivedFromInstalledWeapons() {
+        Ship ship = new Ship(ShipSize.FREIGHTER, 5, false, false);
+        ShipDesign design = new ShipDesign(ship, java.util.List.of(
+                Weapon.LIGHT_MESON.equipment(false, false),
+                Weapon.LIGHT_BALLISTIC.equipment(false, false)));
+        assertEquals(CrewRules.gunners(design), 5);
+        assertEquals(CrewRules.gunners(new ShipDesign(ship, java.util.List.of())), 0);
+        assertEquals(CrewRules.DECKHAND_GUNNERY_SKILL, 8);
+        assertEquals(CrewRules.CAPTAIN_MONTHLY_SUPPLEMENT, 50);
+        assertEquals(CrewRules.CAPTAIN_INITIATIVE_SKILL,
+                "Intelligence + Military (Military Tactics)");
     }
 
     @Test

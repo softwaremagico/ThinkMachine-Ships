@@ -56,6 +56,31 @@ public final class CrewRules {
         };
     }
 
+    /** One gunner per weapon, plus the extra crew required by heavy weapons. */
+    public static int gunners(ShipDesign design) {
+        java.util.Objects.requireNonNull(design);
+        int total = 0;
+        for (Equipment item : design.equipment()) {
+            if (item.category() != Shipyard.Category.WEAPONS) {
+                continue;
+            }
+            for (Weapon weapon : Weapon.values()) {
+                if (weapon.name().equals(item.name())) {
+                    total += WeaponOperation.minimumCrew(weapon);
+                    break;
+                }
+            }
+        }
+        return total;
+    }
+
+    /** Deckhands have a fixed gunnery skill when no dedicated gunners are present. */
+    public static final int DECKHAND_GUNNERY_SKILL = 8;
+
+    /** Captain pay supplement and the attribute used for fleet initiative. */
+    public static final int CAPTAIN_MONTHLY_SUPPLEMENT = 50;
+    public static final String CAPTAIN_INITIATIVE_SKILL = "Intelligence + Military (Military Tactics)";
+
     public static final int LOW_CREW_PENALTY = -4;
 
     /** Half the minimum crew gives one lower quality level, or -4 if already inexperienced. */

@@ -80,6 +80,26 @@ public final class CombatRules {
         return victoryPoints;
     }
 
+    /** Engineers add their victory points to the pilot's in a pursuit. */
+    public static int pursuitVictoryPoints(int pilotVictoryPoints, int engineerVictoryPoints) {
+        if (pilotVictoryPoints < 0 || engineerVictoryPoints < 0) {
+            throw new IllegalArgumentException("Victory points cannot be negative");
+        }
+        return pilotVictoryPoints + engineerVictoryPoints;
+    }
+
+    /** A fumble while forcing engines leaves the ship adrift for at least one hour. */
+    public static boolean enginesDisabledByFumble(boolean fumble) {
+        return fumble;
+    }
+
+    public static boolean dodgeSucceeds(int pilotVictoryPoints, int attackerVictoryPoints) {
+        if (pilotVictoryPoints < 0 || attackerVictoryPoints < 0) {
+            throw new IllegalArgumentException("Victory points cannot be negative");
+        }
+        return pilotVictoryPoints > attackerVictoryPoints;
+    }
+
     /** The winner of a pursuit may close or open one distance point per victory point. */
     public static int pursuitDistanceChange(int victoryPoints, boolean close) {
         if (victoryPoints < 0) {

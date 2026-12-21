@@ -8,7 +8,15 @@ public final class PropulsionRules {
     private PropulsionRules() { }
 
     public static int afterburnerUses(boolean doubled) {
-        return doubled ? 20 : 10;
+        return afterburnerUses(doubled, 0);
+    }
+
+    /** Each purchased refill provides another ten uses. */
+    public static int afterburnerUses(boolean doubled, int refills) {
+        if (refills < 0) {
+            throw new IllegalArgumentException("Refills cannot be negative");
+        }
+        return (doubled ? 20 : 10) + 10 * refills;
     }
 
     /** In an atmosphere the jets are destroyed; otherwise a roll is needed after three turns. */
