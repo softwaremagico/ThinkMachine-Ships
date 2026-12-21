@@ -252,6 +252,22 @@ public class AdditionalRulesTest {
     }
 
     @Test
+    public void atmosphereWaterAndEmergencyDirection() {
+        assertEquals(EnvironmentRules.atmosphericPilotingPenalty(false, false), -6);
+        assertEquals(EnvironmentRules.atmosphericPilotingPenalty(true, false), 0);
+        assertEquals(EnvironmentRules.atmosphericPilotingPenalty(false, true), 0);
+        assertTrue(EnvironmentRules.canOperateOnWater(
+                new Ship(ShipSize.FREIGHTER, 5, false, false), true));
+        assertFalse(EnvironmentRules.canOperateOnWater(
+                new Ship(ShipSize.LINER, 6, false, false), true));
+        assertFalse(EnvironmentRules.propulsionJetsUsableInAtmosphere());
+        assertEquals(NavigationRules.emergencyJumpDirection(1), NavigationRules.Direction.NORTH);
+        assertEquals(NavigationRules.emergencyJumpDirection(20), NavigationRules.Direction.WEST);
+        assertTrue(NavigationRules.dockingProvidesProtection());
+        expectThrows(IllegalArgumentException.class, () -> NavigationRules.emergencyJumpDirection(0));
+    }
+
+    @Test
     public void pursuitDodgeAndForcedEnginesInCombat() {
         assertEquals(CombatRules.pursuitVictoryPoints(2, 3), 5);
         assertTrue(CombatRules.enginesDisabledByFumble(true));

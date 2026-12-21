@@ -22,6 +22,8 @@ Se han añadido bahías, ampliaciones de capacidad, campos de camuflaje, estado 
 
 `ShipDesign` calcula también la maniobrabilidad final (con jets y postquemador), el SOL final, el número de saltos y la duración de suministros.
 
+También se modelan las penalizaciones atmosféricas, la limitación de tamaño para operar en agua, la dirección aleatoria de un salto de emergencia y la protección que ofrece el atraque.
+
 Se han añadido los artilleros derivados de las armas instaladas, la habilidad fija de los estibadores, la paga y la iniciativa del capitán, el forzado de motores en combate, la esquiva, los usos con recargas del postquemador y los requisitos de detectabilidad y persistencia de minas.
 
 Se han añadido las reglas de munición antiblindaje, blásteres antipersonal, cadencia superficial de mesones, misiles guiados, barridos balísticos, un Solo rayo tractor por objetivo, empuje hacia bahías, remolcado a media velocidad, calendario de escaneo táctico, código morse en convoy, categorías de parches y canibalización, y estadísticas de sondas y boyas.

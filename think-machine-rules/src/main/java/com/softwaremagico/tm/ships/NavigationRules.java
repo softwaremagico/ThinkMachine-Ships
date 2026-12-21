@@ -3,6 +3,7 @@ package com.softwaremagico.tm.ships;
 /** Navigation and transportation formulas from chapter 6. */
 public final class NavigationRules {
     public enum NavigationResult { CRITICAL_SUCCESS, SUCCESS, FAILURE, CRITICAL_FAILURE }
+    public enum Direction { NORTH, SOUTH, EAST, WEST, UP, DOWN, AHEAD, BEHIND }
     public enum Cabin {
         CARGO(0.5), DORMITORY(1), CABIN(2), SUITE(4);
         private final double multiplier;
@@ -62,6 +63,19 @@ public final class NavigationRules {
             case FAILURE -> Math.max(0, speedPercent - 2);
             case CRITICAL_FAILURE -> throw new IllegalArgumentException("Critical failure has no specified speed");
         };
+    }
+
+    /** A successful emergency jump exits in a direction determined by a d20. */
+    public static Direction emergencyJumpDirection(int d20) {
+        if (d20 < 1 || d20 > 20) {
+            throw new IllegalArgumentException("Roll must be a d20 result");
+        }
+        return Direction.values()[(d20 - 1) % Direction.values().length];
+    }
+
+    /** Docked ships are protected by the station's shields. */
+    public static boolean dockingProvidesProtection() {
+        return true;
     }
 
     /** Damage bypasses armor and shields. A critical failure destroys the ship instead. */

@@ -1,0 +1,24 @@
+package com.softwaremagico.tm.ships;
+
+/** Atmospheric and aquatic operation modifiers. */
+public final class EnvironmentRules {
+    private EnvironmentRules() { }
+
+    /** Without aerodynamics, piloting in an atmosphere suffers -6. */
+    public static int atmosphericPilotingPenalty(boolean aerodynamicHull, boolean antiFrictionGel) {
+        if (aerodynamicHull || antiFrictionGel) {
+            return 0;
+        }
+        return -6;
+    }
+
+    /** An aquatic hull allows surface operation up to destroyer size. */
+    public static boolean canOperateOnWater(Ship ship, boolean aquaticHull) {
+        return aquaticHull
+                && java.util.Objects.requireNonNull(ship).size().ordinal() <= ShipSize.HEAVY_FREIGHTER.ordinal();
+    }
+
+    public static boolean propulsionJetsUsableInAtmosphere() {
+        return false;
+    }
+}
