@@ -103,4 +103,50 @@ public final class FiringRules {
     }
 
     public static int ballisticBurstAmmunition() { return 100; }
+
+    /** Anti-armor ballistic ammunition costs twice as much per bullet. */
+    public static double ballisticAntiArmorBulletPrice(double normalPrice) {
+        if (normalPrice < 0) {
+            throw new IllegalArgumentException("Invalid price");
+        }
+        return normalPrice * 2;
+    }
+
+    /** Anti-personnel blasters do not deal x3 damage to characters, but /3 against ships. */
+    public static int antiPersonnelDamage(int baseDamage, boolean againstShip) {
+        if (baseDamage < 0) {
+            throw new IllegalArgumentException("Invalid damage");
+        }
+        return againstShip ? (int) Math.ceil(baseDamage / 3.0) : baseDamage;
+    }
+
+    /** Surface bombardment with meson cannons uses the slower cadence stated in the text. */
+    public static int mesonSurfaceFireInterval(Weapon weapon) {
+        return switch (java.util.Objects.requireNonNull(weapon)) {
+            case LIGHT_MESON -> 1;
+            case MEDIUM_MESON -> 4;
+            case HEAVY_MESON -> 6;
+            default -> throw new IllegalArgumentException("Weapon is not a meson cannon");
+        };
+    }
+
+    /** Sensor-guided missiles cost double and gain +1 when a weapon lock is achieved. */
+    public static double guidedMissilePrice(double normalPrice) {
+        if (normalPrice < 0) {
+            throw new IllegalArgumentException("Invalid price");
+        }
+        return normalPrice * 2;
+    }
+
+    public static int guidedMissileHitBonus(boolean locked) {
+        return locked ? 1 : 0;
+    }
+
+    /** Ballistic sweeps multiply ranges by twenty. */
+    public static double ballisticSweepRange(double normalRange) {
+        if (normalRange < 0) {
+            throw new IllegalArgumentException("Invalid range");
+        }
+        return normalRange * 20;
+    }
 }

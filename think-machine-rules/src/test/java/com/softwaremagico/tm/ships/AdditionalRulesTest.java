@@ -136,6 +136,84 @@ public class AdditionalRulesTest {
     }
 
     @Test
+    public void probeBuoyAndEcmStatistics() {
+        assertEquals(RemoteSystems.PROBE.vitality(), 1);
+        assertEquals(RemoteSystems.PROBE.armor(), 1);
+        assertEquals(RemoteSystems.PROBE.minimumRangeAu(), 10);
+        assertEquals(RemoteSystems.PROBE.maximumRangeAu(), 20);
+        assertEquals(RemoteSystems.BUOY.vitality(), 2);
+        assertEquals(RemoteSystems.BUOY.armor(), 2);
+        assertEquals(RemoteSystems.BUOY.rangeAu(), 20);
+        assertEquals(RemoteSystems.STANDARD_SUPPLY_WEEKS, 2);
+        assertTrue(RemoteSystems.ecmDetectable());
+        assertEquals(StandardCosts.probe(500, 20, true), 1100);
+        assertEquals(StandardCosts.buoy(500), 800);
+    }
+
+    @Test
+    public void civilianWeaponLimitCanBeValidated() {
+        Ship shuttle = new Ship(ShipSize.SHUTTLE, 4, false, false);
+        ShipDesign armed = new ShipDesign(shuttle,
+                java.util.List.of(Weapon.LIGHT_BALLISTIC.equipment(false, false)));
+        armed.validateWeaponLimit(ShipDesign.WeaponLimitBasis.PRICE);
+        armed.validateWeaponLimit(ShipDesign.WeaponLimitBasis.HULL_HP);
+        ShipDesign meson = new ShipDesign(shuttle,
+                java.util.List.of(Weapon.LIGHT_MESON.equipment(false, false)));
+        expectThrows(IllegalArgumentException.class,
+                () -> meson.validateWeaponLimit(ShipDesign.WeaponLimitBasis.PRICE));
+        expectThrows(IllegalArgumentException.class,
+                () -> meson.validateWeaponLimit(ShipDesign.WeaponLimitBasis.HULL_HP));
+    }
+
+    @Test
+    public void specialWeaponRules() {
+        assertEquals(FiringRules.ballisticAntiArmorBulletPrice(10), 20.0);
+        assertEquals(FiringRules.antiPersonnelDamage(9, false), 9);
+        assertEquals(FiringRules.antiPersonnelDamage(9, true), 3);
+        assertEquals(FiringRules.mesonSurfaceFireInterval(Weapon.LIGHT_MESON), 1);
+        assertEquals(FiringRules.mesonSurfaceFireInterval(Weapon.MEDIUM_MESON), 4);
+        assertEquals(FiringRules.mesonSurfaceFireInterval(Weapon.HEAVY_MESON), 6);
+        assertEquals(FiringRules.guidedMissilePrice(250), 500.0);
+        assertEquals(FiringRules.guidedMissileHitBonus(true), 1);
+        assertEquals(FiringRules.guidedMissileHitBonus(false), 0);
+        assertEquals(FiringRules.ballisticSweepRange(2), 40.0);
+        expectThrows(IllegalArgumentException.class, () -> FiringRules.mesonSurfaceFireInterval(Weapon.LIGHT_LASER));
+    }
+
+    @Test
+    public void tractorBeamAndGelIntegration() {
+        Ship shuttle = new Ship(ShipSize.SHUTTLE, 5, false, false);
+        assertTrue(TractorRules.canTarget(2, shuttle));
+        assertFalse(TractorRules.canTarget(1, new Ship(ShipSize.TRANSPORT, 5, false, false)));
+        assertTrue(TractorRules.canAim(0));
+        assertFalse(TractorRules.canAim(1));
+        assertTrue(TractorRules.canPushIntoBay(2, shuttle, Bay.Size.FREIGHTER, true));
+        assertFalse(TractorRules.canPushIntoBay(2, shuttle, Bay.Size.FREIGHTER, false));
+        assertEquals(TractorRules.towedSpeedPercent(10), 5);
+        assertEquals(CombatRules.antiFrictionArmorDice(true), 2);
+        assertEquals(CombatRules.antiFrictionArmorDice(false), 1);
+    }
+
+    @Test
+    public void tacticalScanMorseAndRecoveryDetails() {
+        java.util.Set<String> scanned = new java.util.HashSet<>();
+        assertTrue(SensorRules.canTacticalScan(scanned, "Avispero"));
+        assertFalse(SensorRules.canTacticalScan(scanned, "Avispero"));
+        assertTrue(SensorRules.canTacticalScan(scanned, "Other"));
+        assertTrue(SensorRules.canUseMorse(true, true));
+        assertFalse(SensorRules.canUseMorse(false, true));
+        assertEquals(RecoveryRules.patchFor(SystemEffects.System.ENGINES), RecoveryRules.Patch.HIGH_TECH);
+        assertEquals(RecoveryRules.patchFor(SystemEffects.System.SENSORS), RecoveryRules.Patch.ELECTRONICS);
+        assertEquals(RecoveryRules.patchFor(SystemEffects.System.CARGO), RecoveryRules.Patch.MECHANICS);
+        assertEquals(RecoveryRules.cannibalizedPatches(CombatRules.Damage.SERIOUS), 3);
+        assertTrue(RecoveryRules.criticalPointsRepaired(CombatRules.Damage.SERIOUS, CombatRules.Damage.MEDIUM));
+        assertFalse(RecoveryRules.criticalPointsRepaired(CombatRules.Damage.MEDIUM, CombatRules.Damage.LIGHT));
+        expectThrows(IllegalArgumentException.class,
+                () -> RecoveryRules.cannibalizedPatches(CombatRules.Damage.DESTROYED));
+        expectThrows(IllegalArgumentException.class, () -> SensorRules.weaponLockLevel(1, 0));
+    }
+
+    @Test
     public void finalDesignCapabilities() {
         Ship ship = new Ship(ShipSize.FREIGHTER, 5, false, false);
         ShipDesign design = new ShipDesign(ship, java.util.List.of(

@@ -67,6 +67,11 @@ public final class CombatRules {
         return Objects.requireNonNull(ship).size().damageModifier() * (hull ? 2 : 1);
     }
 
+    /** Anti-friction coating adds a variable armor bonus (roll the indicated dice). */
+    public static int antiFrictionArmorDice(boolean physical) {
+        return physical ? AntiFrictionGel.PHYSICAL.defenseDice() : AntiFrictionGel.ENERGY.defenseDice();
+    }
+
     /** Evasive success subtracts one from every attack against the ship. */
     public static int evasionPenalty(int victoryPoints) {
         if (victoryPoints < 0) {

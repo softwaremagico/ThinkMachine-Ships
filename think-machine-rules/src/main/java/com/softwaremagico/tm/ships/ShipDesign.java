@@ -199,6 +199,13 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
 
     public enum WeaponLimitBasis { PRICE, HULL_HP }
 
+    /** Explicit validation because the manual does not say whether the 20% refers to price or HP. */
+    public void validateWeaponLimit(WeaponLimitBasis basis) {
+        if (!compliesWithCivilianWeaponLimit(java.util.Objects.requireNonNull(basis))) {
+            throw new IllegalArgumentException("Civilian armament exceeds the 20% limit (" + basis + ")");
+        }
+    }
+
     public double constructionTimeHp() {
         return equipment.stream().mapToDouble(Equipment::constructionTimeHp).sum();
     }

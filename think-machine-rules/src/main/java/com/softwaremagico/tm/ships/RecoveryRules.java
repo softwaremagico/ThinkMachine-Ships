@@ -32,6 +32,32 @@ public final class RecoveryRules {
         };
     }
 
+    /** Skill category required by each damaged system's repair table entry. */
+    public static Patch patchFor(SystemEffects.System system) {
+        return switch (java.util.Objects.requireNonNull(system)) {
+            case ENGINES, JUMP_DRIVE -> Patch.HIGH_TECH;
+            case CARGO, MANEUVER_THRUSTERS -> Patch.MECHANICS;
+            default -> Patch.ELECTRONICS;
+        };
+    }
+
+    /** A functional system yields one patch per suffered damage level. */
+    public static int cannibalizedPatches(CombatRules.Damage damage) {
+        return switch (java.util.Objects.requireNonNull(damage)) {
+            case INTACT -> 0;
+            case LIGHT -> 1;
+            case MEDIUM -> 2;
+            case SERIOUS -> 3;
+            case DESTROYED -> throw new IllegalArgumentException("A destroyed system yields no patches");
+        };
+    }
+
+    /** Critical points are repaired automatically when serious damage is restored. */
+    public static boolean criticalPointsRepaired(CombatRules.Damage previous, CombatRules.Damage repaired) {
+        return java.util.Objects.requireNonNull(previous) == CombatRules.Damage.SERIOUS
+                && java.util.Objects.requireNonNull(repaired) == CombatRules.Damage.MEDIUM;
+    }
+
     public static boolean nanoengineerRepair(int d20, boolean patchAvailable) {
         if (d20 < 1 || d20 > 20) {
             throw new IllegalArgumentException("Roll must be a d20 result");

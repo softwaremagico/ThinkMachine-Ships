@@ -104,11 +104,23 @@ public final class SensorRules {
         return d20 / 2.0;
     }
 
+    /** A weapon lock requires at least scan level 2. */
     public static int weaponLockLevel(int scanLevel, int defenderVictoryPoints) {
-        if (scanLevel < 0 || defenderVictoryPoints < 0) {
-            throw new IllegalArgumentException("Scan and victory points cannot be negative");
+        if (scanLevel < 2 || defenderVictoryPoints < 0) {
+            throw new IllegalArgumentException("Weapon lock requires scan level 2 or more");
         }
         return Math.max(0, scanLevel - defenderVictoryPoints);
+    }
+
+    /** Only one tactical scan per target per battle, even if the scan failed. */
+    public static boolean canTacticalScan(java.util.Set<String> scannedTargets, String target) {
+        java.util.Objects.requireNonNull(scannedTargets);
+        return scannedTargets.add(java.util.Objects.requireNonNull(target));
+    }
+
+    /** Convoys at sublight speed can use slow Morse pulses instead of normal messages. */
+    public static boolean canUseMorse(boolean sublight, boolean sameConvoy) {
+        return sublight && sameConvoy;
     }
 
     public static int tacticalDamageBonus(int successes) {
