@@ -8,6 +8,14 @@ public final class SensorRules {
 
     private SensorRules() { }
 
+    /** One point is subtracted for each astronomical unit of distance. */
+    public static int rollModifier(EquipmentCatalog.Sensor sensor, double distanceAu) {
+        if (!Double.isFinite(distanceAu) || distanceAu < 0) {
+            throw new IllegalArgumentException("Distance cannot be negative");
+        }
+        return rollModifier(sensor) - (int) Math.floor(distanceAu);
+    }
+
     public static int rollModifier(EquipmentCatalog.Sensor sensor) {
         return switch (Objects.requireNonNull(sensor)) {
             case RADAR -> -2;
@@ -61,6 +69,23 @@ public final class SensorRules {
 
     public static int weaponLockBonus(boolean selfPropelled) {
         return selfPropelled ? 2 : 1;
+    }
+
+    /** Silent movement imposes -4 on every sensor roll and lasts at most 24 hours without life support. */
+    public static int silentMovementModifier() {
+        return -4;
+    }
+
+    public static final int SILENT_MOVEMENT_HOURS = 24;
+
+    /** Visual identification is automatic at range 1, without a sensor roll. */
+    public static boolean visualIdentification(double distanceAu) {
+        return Double.isFinite(distanceAu) && distanceAu <= 1;
+    }
+
+    /** A ship approaching to visual range undetected can make one surprise attack round. */
+    public static boolean surpriseAttack(boolean detected, double distanceAu) {
+        return !detected && visualIdentification(distanceAu);
     }
 
     /** Interplanetary transmission range in DTJ after ECM interference. */

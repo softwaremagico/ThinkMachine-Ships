@@ -56,6 +56,32 @@ public final class CrewRules {
         };
     }
 
+    public static final int LOW_CREW_PENALTY = -4;
+
+    /** Half the minimum crew gives one lower quality level, or -4 if already inexperienced. */
+    public static int halfCrewPenalty(Quality quality) {
+        return java.util.Objects.requireNonNull(quality) == Quality.INEXPERIENCED
+                ? LOW_CREW_PENALTY : -1;
+    }
+
+    /** Mixed crew quality is the rounded-up average of the individual quality values. */
+    public static Quality averageQuality(Quality... qualities) {
+        if (qualities == null || qualities.length == 0) {
+            throw new IllegalArgumentException("At least one quality is required");
+        }
+        double sum = 0;
+        for (Quality quality : qualities) {
+            sum += java.util.Objects.requireNonNull(quality).skill();
+        }
+        int average = (int) Math.ceil(sum / qualities.length);
+        for (Quality quality : Quality.values()) {
+            if (quality.skill() >= average) {
+                return quality;
+            }
+        }
+        return Quality.ELITE;
+    }
+
     public static int minimumAutomatedCrew(int originalCrew, int technologyLevel) {
         if (originalCrew < 1 || technologyLevel < 4 || technologyLevel > 8) {
             throw new IllegalArgumentException("Invalid crew or automation technology");

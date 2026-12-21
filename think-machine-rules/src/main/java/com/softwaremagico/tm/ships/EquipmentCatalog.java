@@ -115,6 +115,12 @@ public final class EquipmentCatalog {
         return item("Landing gear", Category.CONSTRUCTION, 4, dm, 500 * dm, false);
     }
 
+    /** Anti-friction gel: physical +2D, energy +1D, ignores most atmospheric penalties, 1000 x DM. */
+    public static Equipment antiFrictionGel(Ship ship) {
+        int dm = java.util.Objects.requireNonNull(ship).size().damageModifier();
+        return item("Anti-friction gel", Category.CONSTRUCTION, 4, 0, 1000.0 * dm, false);
+    }
+
     public static Equipment aquaticHull(Ship ship) {
         if (ship.size().ordinal() > ShipSize.HEAVY_FREIGHTER.ordinal()) {
             throw new IllegalArgumentException("Ship is too large for an aquatic hull");

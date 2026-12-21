@@ -67,7 +67,23 @@ public final class CombatRules {
         return Objects.requireNonNull(ship).size().damageModifier() * (hull ? 2 : 1);
     }
 
-    public record RamDamage(double attacker, double target) { }
+    /** Evasive success subtracts one from every attack against the ship. */
+    public static int evasionPenalty(int victoryPoints) {
+        if (victoryPoints < 0) {
+            throw new IllegalArgumentException("Victory points cannot be negative");
+        }
+        return victoryPoints;
+    }
+
+    /** The winner of a pursuit may close or open one distance point per victory point. */
+    public static int pursuitDistanceChange(int victoryPoints, boolean close) {
+        if (victoryPoints < 0) {
+            throw new IllegalArgumentException("Victory points cannot be negative");
+        }
+        return (close ? -1 : 1) * victoryPoints;
+    }
+
+    public record RamDamage(double attacker, double target, boolean attackerDestroyed) { }
 
     /** Damage dice before armor and other mitigation, using armor values supplied by the caller. */
     public static RamDamage ram(Ship attacker, Ship target, int victoryPoints, double attackerArmor,
@@ -84,6 +100,6 @@ public final class CombatRules {
         double targetDamage = attacker.size().damageModifier() * (ramProw ? 4 : 3)
                 + victoryPoints + attackerArmor + tractorAdjustment;
         double multiplier = kamikaze ? 2 : 1;
-        return new RamDamage(Math.max(0, attackerDamage) * multiplier, Math.max(0, targetDamage) * multiplier);
+        return new RamDamage(Math.max(0, attackerDamage) * multiplier, Math.max(0, targetDamage) * multiplier, kamikaze);
     }
 }

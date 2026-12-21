@@ -203,6 +203,55 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         return equipment.stream().mapToDouble(Equipment::constructionTimeHp).sum();
     }
 
+    /** Base maneuverability plus permanent maneuver jets and any temporary propulsion bonus. */
+    public int maneuverability(boolean propulsionJetsActive, boolean afterburnerActive) {
+        int total = hull.size().maneuver;
+        for (Equipment item : equipment) {
+            if (item.name().equals("Maneuver jets")) {
+                double bonus = item.installedHp() / hull.size().damageModifier();
+                total += (int) Math.rint(bonus);
+            } else if (propulsionJetsActive && item.name().equals("Propulsion jets")) {
+                double bonus = item.installedHp() * 4.0 / hull.size().damageModifier();
+                total += (int) Math.rint(bonus);
+            } else if (afterburnerActive && item.name().equals("Afterburner")) {
+                total += 2;
+            }
+        }
+        return total;
+    }
+
+    /** Base SOL plus 2% per improved-engine installation. */
+    public int speedPercent() {
+        int speed = hull.size().speedPercent;
+        for (Equipment item : equipment) {
+            if (item.name().equals("Improved engines")) {
+                speed += 2 * (int) Math.rint(item.installedHp() / hull.size().damageModifier());
+            }
+        }
+        return speed;
+    }
+
+    public int jumpCount() {
+        int jumps = 0;
+        for (Equipment item : equipment) {
+            if (item.name().equals("Jump drive")) {
+                jumps += (int) Math.rint(item.installedHp() / hull.size().damageModifier());
+            }
+        }
+        return jumps;
+    }
+
+    /** Standard supplies last two weeks; each upgrade grade adds another month. */
+    public int supplyWeeks() {
+        int weeks = 2;
+        for (Equipment item : equipment) {
+            if (item.name().equals("Extended supplies")) {
+                weeks += 4 * (int) Math.rint(item.installedHp() / hull.size().damageModifier());
+            }
+        }
+        return weeks;
+    }
+
     public boolean canInstallAt(Shipyard yard) {
         return equipment.stream().allMatch(e -> yard.canInstall(e.category(), e.effectiveTechnologyLevel()));
     }

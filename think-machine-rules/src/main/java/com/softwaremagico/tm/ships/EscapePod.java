@@ -6,6 +6,9 @@ public enum EscapePod {
     MEDIUM(4, 2, 4, 5, 2, 2000),
     LIFEBOAT(8, 2, 6, 6, 4, 5000);
 
+    /** Distance in DTJ at which an emergency beacon forces ships out of sublight. */
+    public static final double BEACON_RANGE_DTJ = 0.25;
+
     private final int passengers, armor, vitality, tech, price;
     private final double hp;
     EscapePod(int passengers, int armor, int vitality, int tech, double hp, int price) {

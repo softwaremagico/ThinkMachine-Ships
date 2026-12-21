@@ -20,10 +20,16 @@ public record RepairProgress(ShipSize size, CombatRules.Damage damage, int succe
     public int requiredSuccesses() { return required(size, damage); }
 
     public RepairProgress work(int successesRolled, boolean criticalSuccess) {
+        return work(successesRolled, criticalSuccess, true);
+    }
+
+    /** Without the appropriate tools the difficulty receives a -6 modifier. */
+    public RepairProgress work(int successesRolled, boolean criticalSuccess, boolean properTools) {
         if (successesRolled < 0) {
             throw new IllegalArgumentException("Successes cannot be negative");
         }
-        long gained = (long) successesRolled * (criticalSuccess ? 2 : 1);
+        int effective = properTools ? successesRolled : Math.max(0, successesRolled - 6);
+        long gained = (long) effective * (criticalSuccess ? 2 : 1);
         return new RepairProgress(size, damage, (int) Math.min(requiredSuccesses(), successes + gained));
     }
 
@@ -31,8 +37,24 @@ public record RepairProgress(ShipSize size, CombatRules.Damage damage, int succe
     public boolean complete() { return successes >= requiredSuccesses(); }
     public int requiredPatches() { return CombatRules.repairPatches(damage, size.damageModifier()); }
 
+    /** The first two hull damage points weld without spare parts. */
+    public int requiredPatches(boolean hull, int hullDamagePoints) {
+        if (hullDamagePoints < 0) {
+            throw new IllegalArgumentException("Invalid damage points");
+        }
+        if (!hull || hullDamagePoints <= 2) {
+            return 0;
+        }
+        return CombatRules.repairPatches(damage, size.damageModifier());
+    }
+
     public CombatRules.Damage finish(int availablePatches) {
-        if (!complete() || availablePatches < requiredPatches()) {
+        return finish(availablePatches, false, -1);
+    }
+
+    public CombatRules.Damage finish(int availablePatches, boolean hull, int hullDamagePoints) {
+        int patches = hullDamagePoints < 0 ? requiredPatches() : requiredPatches(hull, hullDamagePoints);
+        if (!complete() || availablePatches < patches) {
             throw new IllegalStateException("Repair requires more work or patches");
         }
         return CombatRules.Damage.values()[damage.ordinal() - 1];

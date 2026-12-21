@@ -42,6 +42,15 @@ public final class NavigationRules {
 
     public static int emergencyMiniJumpSuccesses() { return 10; }
 
+    /** Jump-map bonuses do not stack and do not apply to Navicom routes or emergency jumps. */
+    public static int navigationBonus(int[] mapLevels, int navicomLevel, boolean storedRoute, boolean emergency) {
+        int map = mapLevels == null ? 0 : OperatingRules.bestJumpMapBonus(mapLevels);
+        if (navicomLevel < 0 || navicomLevel > 4) {
+            throw new IllegalArgumentException("Navicom level must be 0-4");
+        }
+        return (storedRoute || emergency ? 0 : map) + navicomLevel;
+    }
+
     /** A critical failure has narrative consequences and no specified speed. */
     public static int adjustedSublightSpeed(int speedPercent, NavigationResult result) {
         if (speedPercent < 0) {
@@ -99,6 +108,27 @@ public final class NavigationRules {
         }
         requireNonNegative(travelDaysToMeeting);
         return 2 * (jumps + travelDaysToMeeting) * (packageDelivery ? 2 : 1) * (radio ? 3 : 1);
+    }
+
+    /** Radio transmission time in days: (12h x DTJ) + (12h x jumps). */
+    public static double radioMessageDays(double travelDaysToMeeting, int jumps) {
+        requireNonNegative(travelDaysToMeeting);
+        if (jumps < 0) {
+            throw new IllegalArgumentException("Jumps cannot be negative");
+        }
+        return (travelDaysToMeeting + jumps) / 2.0;
+    }
+
+    /** Personal jump keys rented from the Auriga guild cost between 250 and 500 phoenix. */
+    public static final int JUMP_KEY_MIN_PRICE = 250;
+    public static final int JUMP_KEY_MAX_PRICE = 500;
+
+    /** Engineers may force one extra speed category, at the cost of light engine damage on failure. */
+    public static int forcedEngineSpeed(int currentSpeedPercent, boolean success) {
+        if (!success) {
+            return currentSpeedPercent;
+        }
+        return adjustedSublightSpeed(currentSpeedPercent, NavigationResult.CRITICAL_SUCCESS);
     }
 
     private static void requireNonNegative(double value) {

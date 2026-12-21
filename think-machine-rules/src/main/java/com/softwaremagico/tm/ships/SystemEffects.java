@@ -4,7 +4,8 @@ import java.util.Objects;
 
 /** Damage effects in the system damage table. Destroyed systems are inoperable. */
 public final class SystemEffects {
-    public enum System { ENGINES, SENSORS, LIFE_SUPPORT, MANEUVER_THRUSTERS, JUMP_DRIVE, SHIELD_GENERATOR, BRIDGE, WEAPON }
+    public enum System { ENGINES, SENSORS, LIFE_SUPPORT, CARGO, COMPUTERS, MANEUVER_THRUSTERS, JUMP_DRIVE,
+        SHIELD_GENERATOR, BRIDGE, WEAPON }
 
     public record Effect(double capacityMultiplier, int skillModifier, boolean impulseOnly,
                          boolean inoperable, boolean lifeSupportExpiresAfter24Hours) { }
@@ -30,7 +31,11 @@ public final class SystemEffects {
             case SENSORS, LIFE_SUPPORT, JUMP_DRIVE -> new Effect(
                     level == 1 ? 0.5 : level == 2 ? 0.25 : 0, 0, false, level == 3,
                     system == System.LIFE_SUPPORT && level == 3);
-            case MANEUVER_THRUSTERS, BRIDGE -> new Effect(1, -2 * level, false, false, false);
+            case CARGO -> new Effect(1, 0, false, false, false);
+            case COMPUTERS -> new Effect(level == 3 ? 0 : 1, level == 1 ? -2 : level == 2 ? -4 : -6,
+                    false, level == 3, false);
+            case MANEUVER_THRUSTERS -> new Effect(1, -2 * level, false, false, false);
+            case BRIDGE -> new Effect(1, -2 * level, false, level == 3, false);
             case WEAPON -> new Effect(level == 3 ? 0 : 1, level == 1 ? -4 : level == 2 ? -6 : 0,
                     false, level == 3, false);
             case SHIELD_GENERATOR -> new Effect(level == 1 ? 0.5 : level == 2 ? 0.25 : 0,

@@ -8,6 +8,17 @@ public final class OperatingRules {
         return Math.multiplyExact(java.util.Objects.requireNonNull(ship).airlocks(), 5);
     }
 
+    /** Crew and passengers have one assault per damage modifier to reach the escape pods. */
+    public static int evacuationAssaults(Ship ship) {
+        ShipSize size = java.util.Objects.requireNonNull(ship).size();
+        return size == ShipSize.SHUTTLE || size == ShipSize.FREIGHTER ? 0 : size.damageModifier();
+    }
+
+    /** Extra passengers from cargo space are 10 x DM x INT Carga. */
+    public static int overloadedPassengers(Ship ship) {
+        return overloadedPassengers(ship, java.util.Objects.requireNonNull(ship).size().cargo);
+    }
+
     public static int bestJumpMapBonus(int... levels) {
         java.util.Objects.requireNonNull(levels);
         int best = 0;

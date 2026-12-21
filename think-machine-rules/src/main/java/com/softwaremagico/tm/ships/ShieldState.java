@@ -12,11 +12,33 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
         }
     }
 
+    /** Resistance increases by one per successful calibration, or two on a critical success. */
+    public record Calibration(int successes) {
+        public Calibration {
+            if (successes < 0) {
+                throw new IllegalArgumentException("Successes cannot be negative");
+            }
+        }
+        public int resistanceBonus() { return successes; }
+    }
+
     public static ShieldState charged(EquipmentCatalog.Shield shield) {
         return new ShieldState(shield, shield.vitality());
     }
 
     public boolean active() { return vitality > 0; }
+
+    /** Calibration lasts one turn and adds to the shield resistance. */
+    public static Calibration calibrate(int successes, boolean critical) {
+        if (successes < 0) {
+            throw new IllegalArgumentException("Successes cannot be negative");
+        }
+        return new Calibration(successes + (critical ? 1 : 0));
+    }
+
+    public static int calibratedResistance(EquipmentCatalog.Shield shield, Calibration calibration) {
+        return shield.armor() + Objects.requireNonNull(calibration).resistanceBonus();
+    }
 
     /** A hit that depletes an active shield is still blocked completely. */
     public ShieldState hit(double damageAfterArmor) {
