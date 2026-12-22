@@ -13,33 +13,38 @@ public record Minefield(int areas, int density) {
     public int detectionModifier() { return density; }
 
     public boolean hits(int d20) {
-        return impactHits(d20) > 0;
-    }
-
-    /** Number of separate impacts suffered when passing through the mined areas. */
-    public int impactHits(int d20) {
         if (d20 < 1 || d20 > 20) {
             throw new IllegalArgumentException("Roll must be a d20 result");
         }
-        return d20 <= areas ? Math.max(1, areas / d20) : 0;
+        return d20 <= areas;
+    }
+
+    /** The caller resolves the successful roll's successes using the core game rules. */
+    public int impactHits(int d20, int successes) {
+        if (successes < 0) {
+            throw new IllegalArgumentException("Successes cannot be negative");
+        }
+        return hits(d20) ? successes : 0;
     }
 
     /** A densitometer or better is required to detect a minefield. */
     public static boolean canBeDetectedBy(EquipmentCatalog.Sensor sensor) {
-        return java.util.Objects.requireNonNull(sensor).ordinal()
-                >= EquipmentCatalog.Sensor.DENSITOMETER.ordinal();
+        return switch (java.util.Objects.requireNonNull(sensor)) {
+            case RADAR, LASER_RADAR, PSYCHIC -> false;
+            case DENSITOMETER, INFRARED, EMS, NEUTRINO -> true;
+        };
     }
 
     /** A minefield persists until cleared; heavy losses may reduce its density. */
-    public Minefield afterShipsDestroyed(int destroyedShips) {
-        if (destroyedShips < 0) {
-            throw new IllegalArgumentException("Invalid ship count");
+    public Minefield reduceDensity() {
+        if (density == 1) {
+            throw new IllegalStateException("A zero-density field is no longer a minefield");
         }
-        return new Minefield(areas, Math.max(1, density - destroyedShips / 10));
+        return new Minefield(areas, density - 1);
     }
 
-    /** A sensor roll needs three successes plus one per density level. */
+    /** Detection requires three successes; density adds a modifier to the sensor roll. */
     public int detectionSuccessesRequired() {
-        return 3 + density;
+        return 3;
     }
 }

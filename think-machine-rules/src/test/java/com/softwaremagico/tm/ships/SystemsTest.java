@@ -6,6 +6,22 @@ import static org.testng.Assert.*;
 
 public class SystemsTest {
     @Test
+    public void publishedSupplyDurationsAndMiniaturizedPropulsion() {
+        Ship ship = new Ship(ShipSize.FREIGHTER, 8, false, false);
+        int[] weeks = {4, 8, 16, 24, 52};
+        for (int grade = 1; grade <= 5; grade++) {
+            Equipment supplies = EquipmentCatalog.extendedSupplies(ship, grade);
+            assertEquals(new ShipDesign(ship, java.util.List.of(supplies)).supplyWeeks(), weeks[grade - 1]);
+            assertEquals(new ShipDesign(ship, java.util.List.of(supplies.miniaturized())).supplyWeeks(), weeks[grade - 1]);
+        }
+        ShipDesign design = new ShipDesign(ship, java.util.List.of(
+                EquipmentCatalog.improvedEngines(ship, 2).miniaturized(),
+                EquipmentCatalog.jumpDrive(ship, 2).miniaturized()));
+        assertEquals(design.speedPercent(), 14);
+        assertEquals(design.jumpCount(), 2);
+    }
+
+    @Test
     public void bays() {
         Ship carrier = new Ship(ShipSize.TRANSPORT, 6, false, false);
         assertEquals(Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.SHUTTLE).installedHp(), 6.0);

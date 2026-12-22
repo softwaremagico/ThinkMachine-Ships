@@ -233,7 +233,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         int speed = hull.size().speedPercent;
         for (Equipment item : equipment) {
             if (item.name().equals("Improved engines")) {
-                speed += 2 * (int) Math.rint(item.installedHp() / hull.size().damageModifier());
+                speed += 2 * (int) Math.rint(item.hp() / hull.size().damageModifier());
             }
         }
         return speed;
@@ -243,18 +243,23 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         int jumps = 0;
         for (Equipment item : equipment) {
             if (item.name().equals("Jump drive")) {
-                jumps += (int) Math.rint(item.installedHp() / hull.size().damageModifier());
+                jumps += (int) Math.rint(item.hp() / hull.size().damageModifier());
             }
         }
         return jumps;
     }
 
-    /** Standard supplies last two weeks; each upgrade grade adds another month. */
+    /** Published upgrade durations replace the standard two weeks; months are taken as four weeks. */
     public int supplyWeeks() {
         int weeks = 2;
         for (Equipment item : equipment) {
             if (item.name().equals("Extended supplies")) {
-                weeks += 4 * (int) Math.rint(item.installedHp() / hull.size().damageModifier());
+                double grade = item.hp() / hull.size().damageModifier();
+                if (grade != Math.rint(grade) || grade < 1 || grade > 5) {
+                    throw new IllegalStateException("Invalid extended supplies grade");
+                }
+                int[] durations = {4, 8, 16, 24, 52};
+                weeks = Math.max(weeks, durations[(int) grade - 1]);
             }
         }
         return weeks;

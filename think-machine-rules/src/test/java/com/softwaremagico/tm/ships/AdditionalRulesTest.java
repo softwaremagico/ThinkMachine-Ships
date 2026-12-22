@@ -133,16 +133,17 @@ public class AdditionalRulesTest {
         Minefield field = new Minefield(5, 4);
         assertEquals(field.ammunitionUsed(), 20);
         assertEquals(field.damageDicePerHit(), 8);
-        assertEquals(field.detectionSuccessesRequired(), 7);
+        assertEquals(field.detectionSuccessesRequired(), 3);
+        assertEquals(field.detectionModifier(), 4);
         assertFalse(Minefield.canBeDetectedBy(EquipmentCatalog.Sensor.RADAR));
+        assertFalse(Minefield.canBeDetectedBy(EquipmentCatalog.Sensor.PSYCHIC));
         assertTrue(Minefield.canBeDetectedBy(EquipmentCatalog.Sensor.DENSITOMETER));
-        assertEquals(field.afterShipsDestroyed(20).density(), 2);
-        assertEquals(field.afterShipsDestroyed(0).density(), 4);
+        assertEquals(field.reduceDensity().density(), 3);
         assertTrue(field.hits(5));
-        assertEquals(field.impactHits(5), 1);
-        assertEquals(field.impactHits(1), 5);
-        assertEquals(field.impactHits(20), 0);
-        assertEquals(field.impactHits(6), 0);
+        assertEquals(field.impactHits(5, 1), 1);
+        assertEquals(field.impactHits(1, 3), 3);
+        assertEquals(field.impactHits(20, 3), 0);
+        assertEquals(field.impactHits(6, 3), 0);
         expectThrows(IllegalArgumentException.class, () -> field.hits(0));
     }
 
@@ -238,7 +239,7 @@ public class AdditionalRulesTest {
         assertEquals(design.maneuverability(true, true), 2);
         assertEquals(design.speedPercent(), 12);
         assertEquals(design.jumpCount(), 1);
-        assertEquals(design.supplyWeeks(), 6);
+        assertEquals(design.supplyWeeks(), 4);
         assertEquals(PropulsionRules.afterburnerUses(false), 10);
         assertEquals(PropulsionRules.afterburnerUses(true, 2), 40);
         assertEquals(new ShipDesign(ship, java.util.List.of()).supplyWeeks(), 2);
