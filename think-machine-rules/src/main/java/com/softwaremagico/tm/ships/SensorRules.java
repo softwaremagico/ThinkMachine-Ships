@@ -16,6 +16,15 @@ public final class SensorRules {
         return rollModifier(sensor) - (int) Math.floor(distanceAu);
     }
 
+    /** Combined sensor modifier from distance, enemy ECM and any additional modifiers. */
+    public static int rollModifier(EquipmentCatalog.Sensor sensor, double distanceAu, int ecmLevel,
+                                   int additionalModifier) {
+        if (ecmLevel < 0) {
+            throw new IllegalArgumentException("Invalid ECM level");
+        }
+        return rollModifier(sensor, distanceAu) - ecmLevel + additionalModifier;
+    }
+
     public static int rollModifier(EquipmentCatalog.Sensor sensor) {
         return switch (Objects.requireNonNull(sensor)) {
             case RADAR -> -2;

@@ -96,6 +96,8 @@ public class AdditionalRulesTest {
     public void sensorDistanceSilenceAndSurprise() {
         assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.EMS, 2.9), 0);
         assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.EMS, 3), -1);
+        assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.EMS, 0, 2,
+                CamouflageRules.maneuverPenalty()), -1);
         assertEquals(SensorRules.silentMovementModifier(), -4);
         assertEquals(SensorRules.SILENT_MOVEMENT_HOURS, 24);
         assertTrue(SensorRules.visualIdentification(1));
