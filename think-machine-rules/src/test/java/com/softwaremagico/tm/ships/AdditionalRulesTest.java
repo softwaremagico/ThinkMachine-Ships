@@ -243,7 +243,9 @@ public class AdditionalRulesTest {
 
     @Test
     public void passengerSpaceEvacuationAndNavigationBonuses() {
-        assertEquals(OperatingRules.overloadedPassengers(new Ship(ShipSize.FREIGHTER, 5, false, false)), 400);
+        assertEquals(OperatingRules.overloadedPassengers(new Ship(ShipSize.FREIGHTER, 5, false, false)), 400.0);
+        assertEquals(OperatingRules.overloadedPassengers(new Ship(ShipSize.FREIGHTER, 5, true, false)), 100.0);
+        assertEquals(OperatingRules.overloadedPassengers(new Ship(ShipSize.FREIGHTER, 5, true, true)), 200.0);
         assertEquals(OperatingRules.evacuationAssaults(new Ship(ShipSize.FREIGHTER, 5, false, false)), 0);
         assertEquals(OperatingRules.evacuationAssaults(new Ship(ShipSize.TRANSPORT, 5, false, false)), 4);
         assertEquals(EscapePod.BEACON_RANGE_DTJ, 0.25);
@@ -265,10 +267,7 @@ public class AdditionalRulesTest {
         assertFalse(EnvironmentRules.canOperateOnWater(
                 new Ship(ShipSize.LINER, 6, false, false), true));
         assertFalse(EnvironmentRules.propulsionJetsUsableInAtmosphere());
-        assertEquals(NavigationRules.emergencyJumpDirection(1), NavigationRules.Direction.NORTH);
-        assertEquals(NavigationRules.emergencyJumpDirection(20), NavigationRules.Direction.WEST);
         assertTrue(NavigationRules.dockingProvidesProtection());
-        expectThrows(IllegalArgumentException.class, () -> NavigationRules.emergencyJumpDirection(0));
     }
 
     @Test
@@ -303,11 +302,13 @@ public class AdditionalRulesTest {
                 CrewRules.Quality.NOVICE);
         assertEquals(CrewRules.halfCrewPenalty(CrewRules.Quality.VETERAN), -1);
         assertEquals(CrewRules.halfCrewPenalty(CrewRules.Quality.INEXPERIENCED), -4);
-        assertTrue(AutomationRules.forbiddenByChurch(AutomationRules.System.AUTO_GUNNER, true));
-        assertTrue(AutomationRules.forbiddenByChurch(AutomationRules.System.COMBAT_PILOT, true));
-        assertFalse(AutomationRules.forbiddenByChurch(AutomationRules.System.MAPPER, true));
-        assertFalse(AutomationRules.forbiddenByChurch(AutomationRules.System.AUTO_GUNNER, false));
-        assertFalse(AutomationRules.usable(AutomationRules.System.AUTOPILOT, false));
+        assertTrue(AutomationRules.forbiddenByChurch(AutomationRules.System.AUTO_GUNNER, 5));
+        assertTrue(AutomationRules.forbiddenByChurch(AutomationRules.System.COMBAT_PILOT, 6));
+        assertFalse(AutomationRules.forbiddenByChurch(AutomationRules.System.MAPPER, 5));
+        assertFalse(AutomationRules.forbiddenByChurch(AutomationRules.System.AUTO_GUNNER, 4));
+        assertFalse(AutomationRules.usable(AutomationRules.System.AUTO_GUNNER, false));
+        assertTrue(AutomationRules.usable(AutomationRules.System.AUTO_GUNNER, true));
+        assertTrue(AutomationRules.usable(AutomationRules.System.AUTOPILOT, false));
         assertTrue(AutomationRules.usable(AutomationRules.System.AUTOPILOT, true));
         assertTrue(AutomationRules.manualOverrideAlwaysAvailable());
     }

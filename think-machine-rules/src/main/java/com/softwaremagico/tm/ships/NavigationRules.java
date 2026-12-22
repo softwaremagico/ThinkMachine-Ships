@@ -65,14 +65,6 @@ public final class NavigationRules {
         };
     }
 
-    /** A successful emergency jump exits in a direction determined by a d20. */
-    public static Direction emergencyJumpDirection(int d20) {
-        if (d20 < 1 || d20 > 20) {
-            throw new IllegalArgumentException("Roll must be a d20 result");
-        }
-        return Direction.values()[(d20 - 1) % Direction.values().length];
-    }
-
     /** Docked ships are protected by the station's shields. */
     public static boolean dockingProvidesProtection() {
         return true;

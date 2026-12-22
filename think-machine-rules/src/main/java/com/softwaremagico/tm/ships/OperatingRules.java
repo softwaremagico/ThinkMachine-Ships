@@ -15,8 +15,9 @@ public final class OperatingRules {
     }
 
     /** Extra passengers from cargo space are 10 x DM x INT Carga. */
-    public static int overloadedPassengers(Ship ship) {
-        return overloadedPassengers(ship, java.util.Objects.requireNonNull(ship).size().cargo);
+    public static double overloadedPassengers(Ship ship) {
+        java.util.Objects.requireNonNull(ship);
+        return 10.0 * ship.size().damageModifier() * ship.cargo();
     }
 
     public static int bestJumpMapBonus(int... levels) {

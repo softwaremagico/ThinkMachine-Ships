@@ -10,15 +10,18 @@ public final class AutomationRules {
 
     private AutomationRules() { }
 
-    /** Church doctrine forbids artificial minds that fight or pilot in combat. */
-    public static boolean forbiddenByChurch(System system, boolean churchDoctrine) {
-        return churchDoctrine && CHURCH_FORBIDDEN.contains(java.util.Objects.requireNonNull(system));
+    /** The auto-gunner and combat-pilot tables mark technology levels 5 and 6 as forbidden. */
+    public static boolean forbiddenByChurch(System system, int technologyLevel) {
+        java.util.Objects.requireNonNull(system);
+        if (technologyLevel < 4 || technologyLevel > 8) {
+            throw new IllegalArgumentException("Invalid technology level");
+        }
+        return technologyLevel >= 5 && CHURCH_FORBIDDEN.contains(system);
     }
 
-    /** Automated systems must be locked before use and can always be shut down manually. */
+    /** Only the auto-gunner requires a weapon lock. */
     public static boolean usable(System system, boolean locked) {
-        java.util.Objects.requireNonNull(system);
-        return locked;
+        return java.util.Objects.requireNonNull(system) != System.AUTO_GUNNER || locked;
     }
 
     public static boolean manualOverrideAlwaysAvailable() {
