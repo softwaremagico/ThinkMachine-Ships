@@ -213,7 +213,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
 
     /** Base maneuverability plus permanent maneuver jets and any temporary propulsion bonus. */
     public int maneuverability(boolean propulsionJetsActive, boolean afterburnerActive) {
-        int total = hull.size().maneuver;
+        int total = hull.maneuver();
         for (Equipment item : equipment) {
             if (item.name().equals("Maneuver jets")) {
                 double bonus = item.installedHp() / hull.size().damageModifier();
@@ -230,7 +230,10 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
 
     /** Base SOL plus 2% per improved-engine installation. */
     public int speedPercent() {
-        int speed = hull.size().speedPercent;
+        if (hull.station()) {
+            return 0;
+        }
+        int speed = hull.speedPercent();
         for (Equipment item : equipment) {
             if (item.name().equals("Improved engines")) {
                 speed += 2 * (int) Math.rint(item.hp() / hull.size().damageModifier());

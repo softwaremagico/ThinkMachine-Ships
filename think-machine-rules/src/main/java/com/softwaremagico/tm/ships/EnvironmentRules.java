@@ -4,9 +4,9 @@ package com.softwaremagico.tm.ships;
 public final class EnvironmentRules {
     private EnvironmentRules() { }
 
-    /** Without aerodynamics, piloting in an atmosphere suffers -6. */
+    /** Gel mitigates strong air currents, not the separate penalty for lacking aerodynamics. */
     public static int atmosphericPilotingPenalty(boolean aerodynamicHull, boolean antiFrictionGel) {
-        if (aerodynamicHull || antiFrictionGel) {
+        if (aerodynamicHull) {
             return 0;
         }
         return -6;

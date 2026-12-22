@@ -22,6 +22,14 @@ public class SystemsTest {
     }
 
     @Test
+    public void stationsCannotMoveEvenWithInstalledEngines() {
+        Ship station = new Ship(ShipSize.FREIGHTER, 5, false, true);
+        ShipDesign design = new ShipDesign(station, java.util.List.of(EquipmentCatalog.improvedEngines(station, 1)));
+        assertEquals(design.speedPercent(), 0);
+        expectThrows(IllegalStateException.class, () -> design.maneuverability(false, false));
+    }
+
+    @Test
     public void bays() {
         Ship carrier = new Ship(ShipSize.TRANSPORT, 6, false, false);
         assertEquals(Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.SHUTTLE).installedHp(), 6.0);

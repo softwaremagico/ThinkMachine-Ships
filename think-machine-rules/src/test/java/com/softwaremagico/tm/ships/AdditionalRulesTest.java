@@ -102,7 +102,7 @@ public class AdditionalRulesTest {
         assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.EMS, 2.9), 0);
         assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.EMS, 3), -1);
         assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.EMS, 0, 2,
-                CamouflageRules.maneuverPenalty()), -1);
+                SensorRules.silentMovementModifier()), -4);
         assertEquals(SensorRules.silentMovementModifier(), -4);
         assertEquals(SensorRules.SILENT_MOVEMENT_HOURS, 24);
         assertTrue(SensorRules.visualIdentification(1));
@@ -120,7 +120,11 @@ public class AdditionalRulesTest {
         assertTrue(CamouflageRules.weaponEffective(true));
         assertEquals(CamouflageRules.visualToHitPenalty(true, 2), -4);
         assertEquals(CamouflageRules.visualToHitPenalty(false, 3), 0);
-        assertEquals(CamouflageRules.maneuverPenalty(), -1);
+        assertEquals(CamouflageRules.maneuverPenalty(CloakingField.TEMPORAL), -1);
+        assertEquals(CamouflageRules.maneuverPenalty(CloakingField.SPECTRAL), 0);
+        assertTrue(CamouflageRules.temporalFieldAllowsHit(13));
+        assertFalse(CamouflageRules.temporalFieldAllowsHit(14));
+        expectThrows(IllegalArgumentException.class, () -> CamouflageRules.temporalFieldAllowsHit(0));
         assertFalse(CamouflageRules.canCombine(true, true));
         assertTrue(CamouflageRules.canCombine(true, false));
         expectThrows(IllegalArgumentException.class, () -> CamouflageRules.visualToHitPenalty(true, 4));
@@ -201,7 +205,10 @@ public class AdditionalRulesTest {
         assertFalse(TractorRules.canAim(1));
         assertTrue(TractorRules.canPushIntoBay(2, shuttle, Bay.Size.FREIGHTER, true));
         assertFalse(TractorRules.canPushIntoBay(2, shuttle, Bay.Size.FREIGHTER, false));
-        assertEquals(TractorRules.towedSpeedPercent(10), 5);
+        assertEquals(TractorRules.towedSpeedPercent(10), 5.0);
+        assertEquals(TractorRules.towedSpeedPercent(9), 4.5);
+        assertFalse(TractorRules.canPushIntoBay(12, new Ship(ShipSize.LINER, 5, false, false),
+                Bay.Size.HEAVY_FREIGHTER, true));
         assertEquals(CombatRules.antiFrictionArmorDice(true), 2);
         assertEquals(CombatRules.antiFrictionArmorDice(false), 1);
     }
@@ -263,7 +270,7 @@ public class AdditionalRulesTest {
     public void atmosphereWaterAndEmergencyDirection() {
         assertEquals(EnvironmentRules.atmosphericPilotingPenalty(false, false), -6);
         assertEquals(EnvironmentRules.atmosphericPilotingPenalty(true, false), 0);
-        assertEquals(EnvironmentRules.atmosphericPilotingPenalty(false, true), 0);
+        assertEquals(EnvironmentRules.atmosphericPilotingPenalty(false, true), -6);
         assertTrue(EnvironmentRules.canOperateOnWater(
                 new Ship(ShipSize.FREIGHTER, 5, false, false), true));
         assertFalse(EnvironmentRules.canOperateOnWater(

@@ -45,16 +45,20 @@ public final class TractorRules {
 
     /** A tractor beam can push a ship into a landing bay if the bay can hold it. */
     public static boolean canPushIntoBay(int beamLevel, Ship target, Bay.Size baySize, boolean landingGear) {
+        java.util.Objects.requireNonNull(baySize);
+        if (java.util.Objects.requireNonNull(target).size().ordinal() > ShipSize.HEAVY_FREIGHTER.ordinal()) {
+            return false;
+        }
         return canTarget(beamLevel, target)
                 && Bay.landingCapacity(baySize, targetBaySize(target), landingGear) > 0;
     }
 
     /** Towing reduces the towing ship's sublight speed by half. */
-    public static int towedSpeedPercent(int towingSpeedPercent) {
+    public static double towedSpeedPercent(int towingSpeedPercent) {
         if (towingSpeedPercent < 0) {
             throw new IllegalArgumentException("Invalid speed");
         }
-        return towingSpeedPercent / 2;
+        return towingSpeedPercent / 2.0;
     }
 
     private static Bay.Size targetBaySize(Ship target) {
@@ -63,7 +67,7 @@ public final class TractorRules {
             case FREIGHTER -> Bay.Size.FREIGHTER;
             case TRANSPORT -> Bay.Size.TRANSPORT;
             case HEAVY_FREIGHTER -> Bay.Size.HEAVY_FREIGHTER;
-            default -> Bay.Size.HEAVY_FREIGHTER;
+            default -> throw new IllegalArgumentException("Target is too large for any published bay");
         };
     }
 
