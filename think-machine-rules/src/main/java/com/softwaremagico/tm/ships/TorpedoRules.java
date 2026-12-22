@@ -7,6 +7,10 @@ public final class TorpedoRules {
 
     private TorpedoRules() { }
 
+    public static final int SHOOTDOWN_PENALTY = -6;
+    public static final int ARMOR = 2;
+    public static final int VITALITY = 3;
+
     /** Standard launch: can be shot down with -6, armor 2 and vitality 3. */
     public static Attack standard() {
         return new Attack(0, 0, true, false);

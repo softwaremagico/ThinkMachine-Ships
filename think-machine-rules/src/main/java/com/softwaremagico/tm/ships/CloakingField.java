@@ -31,9 +31,13 @@ public enum CloakingField {
     public boolean shieldsDisabled() { return shieldsDisabled; }
     public double shieldResistanceMultiplier() { return shieldsDisabled ? 0 : 0.5; }
 
-    private static void checkLevel(int level) {
+    public static void requireLevel(int level) {
         if (level < 1 || level > 3) {
             throw new IllegalArgumentException("Cloaking field level must be 1–3");
         }
+    }
+
+    private static void checkLevel(int level) {
+        requireLevel(level);
     }
 }

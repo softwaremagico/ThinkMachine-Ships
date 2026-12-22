@@ -28,6 +28,21 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
 
     public boolean active() { return vitality > 0; }
 
+    /** Phase and temporal cloaking fields deactivate shields completely. */
+    public boolean active(CloakingField field, int level) {
+        Objects.requireNonNull(field).requireLevel(level);
+        return active() && !field.shieldsDisabled();
+    }
+
+    /** Calibration adds to resistance; active cloaking fields halve it or cancel it. */
+    public double resistance(CloakingField field, int level, Calibration calibration) {
+        Objects.requireNonNull(field).requireLevel(level);
+        Objects.requireNonNull(calibration);
+        return field.shieldsDisabled()
+                ? 0
+                : shield.armor() * field.shieldResistanceMultiplier() + calibration.resistanceBonus();
+    }
+
     /** Calibration lasts one turn and adds to the shield resistance. */
     public static Calibration calibrate(int successes, boolean critical) {
         if (successes < 0) {
@@ -57,10 +72,19 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
 
     /** Physical attacks bypass shields; an active shield completely blocks its final hit. */
     public HitResult resolveHit(double damageAfterArmor, boolean physical) {
+        return applyHit(damageAfterArmor, physical || !active());
+    }
+
+    /** Inactive shields caused by a cloaking field cannot block the hit either. */
+    public HitResult resolveHit(double damageAfterArmor, CloakingField field, int level) {
+        return applyHit(damageAfterArmor, !active(field, level));
+    }
+
+    private HitResult applyHit(double damageAfterArmor, boolean bypassShield) {
         if (!Double.isFinite(damageAfterArmor) || damageAfterArmor < 0) {
             throw new IllegalArgumentException("Invalid damage");
         }
-        if (physical || !active()) {
+        if (bypassShield) {
             return new HitResult(this, damageAfterArmor, false);
         }
         return new HitResult(hit(damageAfterArmor), 0, true);

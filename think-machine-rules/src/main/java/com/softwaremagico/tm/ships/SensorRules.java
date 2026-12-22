@@ -80,6 +80,47 @@ public final class SensorRules {
         return selfPropelled ? 2 : 1;
     }
 
+    /**
+     * Cloaking field modifier: radar, laser radar and infrared rely on light; densitometers,
+     * EMS and neutrino sensors detect gravitational and other anomalies (manual pp. 18-20).
+     */
+    public static int cloakingModifier(EquipmentCatalog.Sensor sensor, CloakingField field, int level) {
+        Objects.requireNonNull(field).requireLevel(level);
+        return usesLight(Objects.requireNonNull(sensor))
+                ? field.lightSensorModifier(level)
+                : field.otherSensorModifier(level);
+    }
+
+    /** Hull signature treatment modifier, using the same light/other sensor distinction. */
+    public static int stealthHullModifier(EquipmentCatalog.Sensor sensor, StealthHull treatment, int level) {
+        Objects.requireNonNull(treatment);
+        return usesLight(Objects.requireNonNull(sensor))
+                ? treatment.lightSensorModifier(level)
+                : treatment.otherSensorModifier(level);
+    }
+
+    /** Full detection modifier: sensor type, distance, enemy ECM, stealth and other modifiers. */
+    public static int detectionModifier(EquipmentCatalog.Sensor sensor, double distanceAu, int ecmLevel,
+                                        CloakingField field, int fieldLevel, StealthHull treatment,
+                                        int treatmentLevel, int additionalModifier) {
+        int modifier = rollModifier(Objects.requireNonNull(sensor), distanceAu, ecmLevel, additionalModifier);
+        if (field != null) {
+            modifier += cloakingModifier(sensor, field, fieldLevel);
+        }
+        if (treatment != null) {
+            modifier += stealthHullModifier(sensor, treatment, treatmentLevel);
+        }
+        return modifier;
+    }
+
+    private static boolean usesLight(EquipmentCatalog.Sensor sensor) {
+        return switch (sensor) {
+            case RADAR, LASER_RADAR, INFRARED -> true;
+            case DENSITOMETER, EMS, NEUTRINO -> false;
+            case PSYCHIC -> throw new IllegalArgumentException("Psychic sensor modifier is not specified");
+        };
+    }
+
     /** Silent movement imposes -4 on every sensor roll and lasts at most 24 hours without life support. */
     public static int silentMovementModifier() {
         return -4;
@@ -111,6 +152,14 @@ public final class SensorRules {
             throw new IllegalArgumentException("Roll must be a d20 result");
         }
         return d20 / 2.0;
+    }
+
+    /** A failed proximity-alert scan may be repeated once the other ship closes to half the distance. */
+    public static double proximityRetrialDistance(double initialDistanceAu) {
+        if (!Double.isFinite(initialDistanceAu) || initialDistanceAu < 0) {
+            throw new IllegalArgumentException("Invalid distance");
+        }
+        return initialDistanceAu / 2.0;
     }
 
     /** A weapon lock requires at least scan level 2. */

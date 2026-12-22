@@ -311,6 +311,32 @@ public class AdditionalRulesTest {
     }
 
     @Test
+    public void stealthAndCloakingIntegration() {
+        assertEquals(SensorRules.cloakingModifier(EquipmentCatalog.Sensor.RADAR, CloakingField.SPECTRAL, 2), -6);
+        assertEquals(SensorRules.cloakingModifier(EquipmentCatalog.Sensor.NEUTRINO, CloakingField.SPECTRAL, 2), 0);
+        assertEquals(SensorRules.cloakingModifier(EquipmentCatalog.Sensor.EMS, CloakingField.GRAVITIC, 1), -3);
+        assertEquals(SensorRules.stealthHullModifier(EquipmentCatalog.Sensor.INFRARED,
+                StealthHull.LOW_SIGNATURE_COATING, 2), -2);
+        assertEquals(SensorRules.stealthHullModifier(EquipmentCatalog.Sensor.EMS,
+                StealthHull.LOW_SIGNATURE_COATING, 2), 0);
+        assertEquals(SensorRules.detectionModifier(EquipmentCatalog.Sensor.EMS, 2, 1,
+                CloakingField.GRAVITIC, 1, StealthHull.SIGNATURE_REDUCTION, 1, -4), -9);
+        assertEquals(SensorRules.proximityRetrialDistance(10), 5.0);
+        expectThrows(IllegalArgumentException.class, () -> SensorRules.cloakingModifier(
+                EquipmentCatalog.Sensor.PSYCHIC, CloakingField.SPECTRAL, 1));
+        ShieldState shielded = ShieldState.charged(EquipmentCatalog.Shield.STANDARD);
+        assertTrue(shielded.active(CloakingField.GRAVITIC, 1));
+        assertEquals(shielded.resistance(CloakingField.GRAVITIC, 1, ShieldState.calibrate(1, false)), 2.5);
+        assertFalse(shielded.active(CloakingField.PHASE, 1));
+        assertEquals(shielded.resistance(CloakingField.PHASE, 1, ShieldState.calibrate(2, false)), 0.0);
+        assertEquals(shielded.resolveHit(9, CloakingField.PHASE, 1).hullDamage(), 9.0);
+        assertEquals(shielded.resolveHit(9, CloakingField.SPECTRAL, 1).hullDamage(), 0.0);
+        assertEquals(TorpedoRules.SHOOTDOWN_PENALTY, -6);
+        assertEquals(TorpedoRules.ARMOR, 2);
+        assertEquals(TorpedoRules.VITALITY, 3);
+    }
+
+    @Test
     public void forcedEnginesJumpKeysAndRadioDelay() {
         assertEquals(NavigationRules.forcedEngineSpeed(10, true), 12);
         assertEquals(NavigationRules.forcedEngineSpeed(10, false), 10);
