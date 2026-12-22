@@ -165,6 +165,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
             case "Aquatic hull" -> EquipmentCatalog.aquaticHull(hull);
             case "Aerodynamic hull" -> EquipmentCatalog.aerodynamicHull(hull);
             case "Reinforced prow" -> EquipmentCatalog.reinforcedProw(hull);
+            case "Anti-friction gel" -> EquipmentCatalog.antiFrictionGel(hull);
             default -> null;
         };
     }
