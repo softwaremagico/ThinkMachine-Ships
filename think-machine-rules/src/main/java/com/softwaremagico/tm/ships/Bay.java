@@ -36,7 +36,11 @@ public final class Bay {
         return BUILD_CREW[Objects.requireNonNull(size).ordinal()];
     }
 
-    /** One ship of the bay size or two per size step below it, with landing gear. */
+    /**
+     * One ship of the bay size or two per size step below it, with landing gear.
+     * Manual example: a Freighter/Escort-sized bay accommodates 2 Shuttles/Fighters
+     * or 4 personal vehicles when they carry landing gear.
+     */
     public static int landingCapacity(Size bay, Size craft, boolean landingGear) {
         int difference = Objects.requireNonNull(bay).ordinal() - Objects.requireNonNull(craft).ordinal();
         if (difference < 0 || (difference > 0 && !landingGear)) {
