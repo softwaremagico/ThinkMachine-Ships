@@ -45,10 +45,10 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
 
     /** Calibration lasts one turn and adds to the shield resistance. */
     public static Calibration calibrate(int successes, boolean critical) {
-        if (successes < 0) {
-            throw new IllegalArgumentException("Successes cannot be negative");
+        if (successes < 0 || (critical && successes == 0)) {
+            throw new IllegalArgumentException("Invalid calibration result");
         }
-        return new Calibration(successes + (critical ? 1 : 0));
+        return new Calibration(successes == 0 ? 0 : critical ? 2 : 1);
     }
 
     public static int calibratedResistance(EquipmentCatalog.Shield shield, Calibration calibration) {

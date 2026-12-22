@@ -77,7 +77,7 @@ public final class CombatRules {
         if (victoryPoints < 0) {
             throw new IllegalArgumentException("Victory points cannot be negative");
         }
-        return victoryPoints;
+        return -victoryPoints;
     }
 
     /** Engineers add their victory points to the pilot's in a pursuit. */
@@ -100,12 +100,12 @@ public final class CombatRules {
         return pilotVictoryPoints > attackerVictoryPoints;
     }
 
-    /** The winner of a pursuit may close or open one distance point per victory point. */
+    /** The winner of a pursuit may close or open one distance point per turn. */
     public static int pursuitDistanceChange(int victoryPoints, boolean close) {
         if (victoryPoints < 0) {
             throw new IllegalArgumentException("Victory points cannot be negative");
         }
-        return (close ? -1 : 1) * victoryPoints;
+        return victoryPoints == 0 ? 0 : (close ? -1 : 1);
     }
 
     public record RamDamage(double attacker, double target, boolean attackerDestroyed) { }

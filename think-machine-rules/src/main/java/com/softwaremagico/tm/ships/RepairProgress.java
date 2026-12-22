@@ -23,14 +23,18 @@ public record RepairProgress(ShipSize size, CombatRules.Damage damage, int succe
         return work(successesRolled, criticalSuccess, true);
     }
 
-    /** Without the appropriate tools the difficulty receives a -6 modifier. */
+    /** The caller resolves the roll, including any difficulty modifier, before supplying successes. */
     public RepairProgress work(int successesRolled, boolean criticalSuccess, boolean properTools) {
         if (successesRolled < 0) {
             throw new IllegalArgumentException("Successes cannot be negative");
         }
-        int effective = properTools ? successesRolled : Math.max(0, successesRolled - 6);
-        long gained = (long) effective * (criticalSuccess ? 2 : 1);
+        long gained = (long) successesRolled * (criticalSuccess ? 2 : 1);
         return new RepairProgress(size, damage, (int) Math.min(requiredSuccesses(), successes + gained));
+    }
+
+    /** Apply this modifier to the skill roll, not to the successes resulting from it. */
+    public static int toolDifficultyModifier(boolean properTools) {
+        return properTools ? 0 : -6;
     }
 
     public RepairProgress interrupted() { return new RepairProgress(size, damage, 0); }

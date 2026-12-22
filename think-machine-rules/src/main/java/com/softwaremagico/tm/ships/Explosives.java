@@ -7,12 +7,17 @@ public final class Explosives {
     private Explosives() { }
 
     /** 12D x DM, losing one die per distance increment of 15 m x DM. */
-    public static int quantumDetonatorAverageDamage(int damageModifier, int distanceMeters) {
+    public static long quantumDetonatorDamageDice(int damageModifier, int distanceMeters) {
         if (damageModifier < 1 || distanceMeters < 0) {
             throw new IllegalArgumentException("Invalid damage modifier or distance");
         }
-        int dice = Math.max(0, 12 - distanceMeters / (15 * damageModifier));
-        return dice * DIE_AVERAGE * damageModifier;
+        return Math.max(0L, 12L * damageModifier - distanceMeters / (15L * damageModifier));
+    }
+
+    /** Convenience estimate assuming seven damage per die; resolve dice externally for actual damage. */
+    public static int quantumDetonatorAverageDamage(int damageModifier, int distanceMeters) {
+        return Math.toIntExact(Math.multiplyExact(quantumDetonatorDamageDice(damageModifier, distanceMeters),
+                DIE_AVERAGE));
     }
 
     /** Ten dice against boarding personnel, two dice against ships; shields are ignored. */

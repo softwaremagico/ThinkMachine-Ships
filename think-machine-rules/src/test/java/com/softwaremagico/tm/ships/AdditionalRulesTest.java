@@ -38,8 +38,9 @@ public class AdditionalRulesTest {
         assertEquals(AntiFrictionGel.ENERGY.defenseDice(), 1);
         assertEquals(AntiFrictionGel.DURATION_WEEKS, 2);
         assertEquals(Explosives.quantumDetonatorAverageDamage(4, 0), 336);
-        assertEquals(Explosives.quantumDetonatorAverageDamage(4, 60), 308);
-        assertEquals(Explosives.quantumDetonatorAverageDamage(4, 720), 0);
+        assertEquals(Explosives.quantumDetonatorDamageDice(4, 60), 47L);
+        assertEquals(Explosives.quantumDetonatorAverageDamage(4, 60), 329);
+        assertEquals(Explosives.quantumDetonatorAverageDamage(4, 2880), 0);
         assertTrue(Explosives.quantumDetonatorActivates(13));
         assertFalse(Explosives.quantumDetonatorActivates(14));
         assertEquals(Explosives.hullElectrificationAverageDamage(true), 14);
@@ -50,8 +51,9 @@ public class AdditionalRulesTest {
     @Test
     public void shieldCalibration() {
         assertEquals(ShieldState.calibrate(0, false).resistanceBonus(), 0);
-        assertEquals(ShieldState.calibrate(0, true).resistanceBonus(), 1);
-        assertEquals(ShieldState.calibrate(3, false).resistanceBonus(), 3);
+        expectThrows(IllegalArgumentException.class, () -> ShieldState.calibrate(0, true));
+        assertEquals(ShieldState.calibrate(3, false).resistanceBonus(), 1);
+        assertEquals(ShieldState.calibrate(3, true).resistanceBonus(), 2);
         assertEquals(ShieldState.calibratedResistance(EquipmentCatalog.Shield.STANDARD,
                 ShieldState.calibrate(1, false)), 4);
         expectThrows(IllegalArgumentException.class, () -> ShieldState.calibrate(-1, false));
@@ -59,10 +61,11 @@ public class AdditionalRulesTest {
 
     @Test
     public void evasionPursuitAndKamikaze() {
-        assertEquals(CombatRules.evasionPenalty(3), 3);
+        assertEquals(CombatRules.evasionPenalty(3), -3);
         expectThrows(IllegalArgumentException.class, () -> CombatRules.evasionPenalty(-1));
-        assertEquals(CombatRules.pursuitDistanceChange(2, true), -2);
-        assertEquals(CombatRules.pursuitDistanceChange(2, false), 2);
+        assertEquals(CombatRules.pursuitDistanceChange(2, true), -1);
+        assertEquals(CombatRules.pursuitDistanceChange(2, false), 1);
+        assertEquals(CombatRules.pursuitDistanceChange(0, true), 0);
         CombatRules.RamDamage ram = CombatRules.ram(
                 new Ship(ShipSize.SHUTTLE, 5, false, false),
                 new Ship(ShipSize.FREIGHTER, 5, false, false), 3, 1, 2, false, true, 0);
@@ -83,7 +86,9 @@ public class AdditionalRulesTest {
     public void repairToolsAndHullPatches() {
         RepairProgress progress = RepairProgress.start(ShipSize.TRANSPORT, CombatRules.Damage.LIGHT);
         assertEquals(progress.work(10, false).successes(), 10);
-        assertEquals(progress.work(10, false, false).successes(), 4);
+        assertEquals(RepairProgress.toolDifficultyModifier(false), -6);
+        assertEquals(RepairProgress.toolDifficultyModifier(true), 0);
+        assertEquals(progress.work(10, false, false).successes(), 10);
         assertEquals(progress.requiredPatches(true, 1), 0);
         assertEquals(progress.requiredPatches(true, 2), 0);
         RepairProgress repaired = progress.work(10, false).work(20, false);
