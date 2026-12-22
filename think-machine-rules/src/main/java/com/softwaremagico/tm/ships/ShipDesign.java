@@ -252,6 +252,31 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         return jumps;
     }
 
+    /** Internal cargo capacity, including installed internal cargo expansions, in tons. */
+    public double internalCargo() {
+        return hull.cargo() + expansionHp(ExpansionRules.Type.INTERNAL_CARGO) * 10;
+    }
+
+    /** Additional cargo carried externally, in tons. */
+    public double externalCargo() {
+        return expansionHp(ExpansionRules.Type.EXTERNAL_CARGO) * 20;
+    }
+
+    /** Passenger capacity after life-support expansions. */
+    public double passengers() {
+        return hull.passengers() + expansionHp(ExpansionRules.Type.PASSENGERS) * 5;
+    }
+
+    /** Hull vitality after reinforced-hull expansions. */
+    public double vitality() {
+        return hull.vitality() + expansionHp(ExpansionRules.Type.REINFORCED_HULL);
+    }
+
+    private double expansionHp(ExpansionRules.Type type) {
+        return equipment.stream().filter(item -> item.name().equals(type.name()))
+                .mapToDouble(Equipment::hp).sum();
+    }
+
     /** Published upgrade durations replace the standard two weeks; months are taken as four weeks. */
     public int supplyWeeks() {
         int weeks = 2;

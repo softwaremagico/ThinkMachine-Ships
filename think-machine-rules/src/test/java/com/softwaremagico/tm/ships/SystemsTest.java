@@ -30,6 +30,26 @@ public class SystemsTest {
     }
 
     @Test
+    public void designIncludesEachCapacityExpansion() {
+        Ship ship = new Ship(ShipSize.TRANSPORT, 5, false, false);
+        ShipDesign design = new ShipDesign(ship, java.util.List.of(
+                ExpansionRules.create(ship, ExpansionRules.Type.INTERNAL_CARGO, 4, 2).equipment(),
+                ExpansionRules.create(ship, ExpansionRules.Type.EXTERNAL_CARGO, 4, 2).equipment(),
+                ExpansionRules.create(ship, ExpansionRules.Type.PASSENGERS, 4, 2).equipment(),
+                ExpansionRules.create(ship, ExpansionRules.Type.REINFORCED_HULL, 5, 2).equipment()));
+        assertEquals(design.internalCargo(), 70.0);
+        assertEquals(design.externalCargo(), 40.0);
+        assertEquals(design.passengers(), 30.0);
+        assertEquals(design.vitality(), 17.0);
+        assertEquals(OperatingRules.overloadedPassengers(design), 2800.0);
+        ShipDesign original = new ShipDesign(ship, java.util.List.of());
+        assertEquals(original.internalCargo(), 50.0);
+        assertEquals(original.externalCargo(), 0.0);
+        assertEquals(original.passengers(), 20.0);
+        assertEquals(original.vitality(), 15.0);
+    }
+
+    @Test
     public void bays() {
         Ship carrier = new Ship(ShipSize.TRANSPORT, 6, false, false);
         assertEquals(Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.SHUTTLE).installedHp(), 6.0);

@@ -52,4 +52,10 @@ public final class OperatingRules {
         return Math.multiplyExact(Math.multiplyExact(10, java.util.Objects.requireNonNull(ship).size().damageModifier()),
                 internalCargoUnits);
     }
+
+    /** Uses the design's internal cargo, including upgrades, and excludes external cargo. */
+    public static double overloadedPassengers(ShipDesign design) {
+        java.util.Objects.requireNonNull(design);
+        return 10.0 * design.hull().size().damageModifier() * design.internalCargo();
+    }
 }

@@ -20,7 +20,7 @@ La automatización detallada sustituye primero estibadores y después navegantes
 
 Se han añadido bahías, ampliaciones de capacidad, campos de camuflaje, estado y recarga de escudos, cálculo de embestidas y algunos costes operativos. `ShipDesign` suma las ampliaciones de cada tipo y comprueba su límite; si tienen distintos niveles tecnológicos se usa el más alto como límite conjunto. La embestida devuelve los dados de daño calculados y marca la destrucción del atacante en una maniobra kamikaze; no resuelve tiradas.
 
-`ShipDesign` calcula también la maniobrabilidad final (con jets y postquemador), el SOL final, el número de saltos y la duración de suministros.
+`ShipDesign` calcula también la maniobrabilidad final (con jets y postquemador), el SOL final, el número de saltos, la duración de suministros, la carga interna y externa, los pasajeros y la vitalidad tras sus ampliaciones. `OperatingRules.overloadedPassengers(ShipDesign)` usa la carga interna ampliada para calcular los pasajeros hacinados.
 
 También se modelan las penalizaciones atmosféricas, la limitación de tamaño para operar en agua, la dirección aleatoria de un salto de emergencia y la protección que ofrece el atraque.
 
