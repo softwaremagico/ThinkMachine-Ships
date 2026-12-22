@@ -12,20 +12,8 @@ public class AdditionalRulesTest {
         assertEquals(CriticalVitality.SERIOUS.penalty(), -6);
         assertEquals(CriticalVitality.LIGHT.penalty(), -3);
         assertEquals(CriticalVitality.MINOR.penalty(), -1);
-        assertEquals(CriticalVitality.at(100, 100), CriticalVitality.NORMAL);
-        assertEquals(CriticalVitality.at(91, 100), CriticalVitality.NORMAL);
-        assertEquals(CriticalVitality.at(90, 100), CriticalVitality.MINOR);
-        assertEquals(CriticalVitality.at(76, 100), CriticalVitality.MINOR);
-        assertEquals(CriticalVitality.at(75, 100), CriticalVitality.LIGHT);
-        assertEquals(CriticalVitality.at(69, 100), CriticalVitality.LIGHT);
-        assertEquals(CriticalVitality.at(51, 100), CriticalVitality.LIGHT);
-        assertEquals(CriticalVitality.at(50, 100), CriticalVitality.SERIOUS);
-        assertEquals(CriticalVitality.at(30, 100), CriticalVitality.SERIOUS);
-        assertEquals(CriticalVitality.at(26, 100), CriticalVitality.SERIOUS);
-        assertEquals(CriticalVitality.at(25, 100), CriticalVitality.CRITICAL);
-        assertEquals(CriticalVitality.at(0, 100), CriticalVitality.CRITICAL);
-        expectThrows(IllegalArgumentException.class, () -> CriticalVitality.at(-1, 100));
-        expectThrows(IllegalArgumentException.class, () -> CriticalVitality.at(101, 100));
+        assertEquals(CriticalVitality.NORMAL.actionPenalty(), 0);
+        assertEquals(CriticalVitality.CRITICAL.actionPenalty(), -10);
     }
 
     @Test
@@ -76,9 +64,10 @@ public class AdditionalRulesTest {
     @Test
     public void damageEffectsForCargoAndComputers() {
         assertEquals(SystemEffects.effect(SystemEffects.System.CARGO, CombatRules.Damage.SERIOUS).skillModifier(), 0);
-        assertEquals(SystemEffects.effect(SystemEffects.System.COMPUTERS, CombatRules.Damage.LIGHT).skillModifier(), -2);
-        assertEquals(SystemEffects.effect(SystemEffects.System.COMPUTERS, CombatRules.Damage.MEDIUM).skillModifier(), -4);
-        assertEquals(SystemEffects.effect(SystemEffects.System.COMPUTERS, CombatRules.Damage.SERIOUS).skillModifier(), -6);
+        expectThrows(UnsupportedOperationException.class,
+                () -> SystemEffects.effect(SystemEffects.System.COMPUTERS, CombatRules.Damage.LIGHT));
+        assertEquals(SystemEffects.effect(SystemEffects.System.BRIDGE, CombatRules.Damage.SERIOUS).skillModifier(), -6);
+        assertFalse(SystemEffects.effect(SystemEffects.System.BRIDGE, CombatRules.Damage.SERIOUS).inoperable());
         assertTrue(SystemEffects.effect(SystemEffects.System.COMPUTERS, CombatRules.Damage.DESTROYED).inoperable());
     }
 

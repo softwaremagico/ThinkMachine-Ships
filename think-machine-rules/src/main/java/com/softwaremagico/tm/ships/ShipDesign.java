@@ -47,6 +47,45 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         }
         validateExpansions(hull, equipment);
         validateAutomation(hull, equipment);
+        validatePropulsion(hull, equipment);
+    }
+
+    private static void validatePropulsion(Ship hull, List<Equipment> equipment) {
+        String[] names = {"Improved engines", "Jump drive", "Maneuver jets"};
+        for (String name : names) {
+            int total = 0;
+            int highestTechnology = 0;
+            for (Equipment item : equipment) {
+                if (!item.name().equals(name) || item.category() != Shipyard.Category.PROPULSION) {
+                    continue;
+                }
+                double quantity = item.hp() / hull.size().damageModifier();
+                if (quantity != Math.rint(quantity) || quantity < 1 || quantity > 10) {
+                    throw new IllegalArgumentException("Invalid propulsion upgrade: " + name);
+                }
+                int count = (int) quantity;
+                Equipment expected = switch (name) {
+                    case "Improved engines" -> EquipmentCatalog.improvedEngines(hull, count);
+                    case "Jump drive" -> EquipmentCatalog.jumpDrive(hull, count);
+                    default -> EquipmentCatalog.maneuverJets(hull, count);
+                };
+                if (!item.equals(item.supertechnology() ? expected.miniaturized() : expected)) {
+                    throw new IllegalArgumentException("Invalid propulsion upgrade: " + name);
+                }
+                total = Math.addExact(total, count);
+                highestTechnology = Math.max(highestTechnology, item.technologyLevel());
+            }
+            if (total > 0) {
+                int limit = switch (name) {
+                    case "Improved engines" -> 2 * (highestTechnology - 3);
+                    case "Jump drive" -> highestTechnology - 3;
+                    default -> Math.min(3, highestTechnology - 3);
+                };
+                if (total > limit) {
+                    throw new IllegalArgumentException("Propulsion upgrades exceed technology limit: " + name);
+                }
+            }
+        }
     }
 
     private static void validateAutomation(Ship hull, List<Equipment> equipment) {

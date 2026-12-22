@@ -32,10 +32,10 @@ public final class SystemEffects {
                     level == 1 ? 0.5 : level == 2 ? 0.25 : 0, 0, false, level == 3,
                     system == System.LIFE_SUPPORT && level == 3);
             case CARGO -> new Effect(1, 0, false, false, false);
-            case COMPUTERS -> new Effect(level == 3 ? 0 : 1, level == 1 ? -2 : level == 2 ? -4 : -6,
-                    false, level == 3, false);
+            case COMPUTERS -> throw new UnsupportedOperationException(
+                    "The manual does not specify computer effects by damage grade");
             case MANEUVER_THRUSTERS -> new Effect(1, -2 * level, false, false, false);
-            case BRIDGE -> new Effect(1, -2 * level, false, level == 3, false);
+            case BRIDGE -> new Effect(1, -2 * level, false, false, false);
             case WEAPON -> new Effect(level == 3 ? 0 : 1, level == 1 ? -4 : level == 2 ? -6 : 0,
                     false, level == 3, false);
             case SHIELD_GENERATOR -> new Effect(level == 1 ? 0.5 : level == 2 ? 0.25 : 0,

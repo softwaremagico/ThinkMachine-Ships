@@ -50,6 +50,21 @@ public class SystemsTest {
     }
 
     @Test
+    public void repeatedPropulsionUpgradesCannotBypassLimits() {
+        Ship ship = new Ship(ShipSize.TRANSPORT, 8, false, false);
+        Equipment engines = EquipmentCatalog.improvedEngines(ship, 1);
+        new ShipDesign(ship, java.util.List.of(engines, engines));
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(ship, java.util.List.of(engines, engines, engines)));
+        Equipment jump = EquipmentCatalog.jumpDrive(ship, 1).miniaturized();
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(ship, java.util.List.of(jump, jump)));
+        Equipment jets = EquipmentCatalog.maneuverJets(ship, 1);
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(ship, java.util.List.of(jets, jets)));
+        Ship other = new Ship(ShipSize.SHUTTLE, 8, false, false);
+        expectThrows(IllegalArgumentException.class,
+                () -> new ShipDesign(ship, java.util.List.of(EquipmentCatalog.improvedEngines(other, 1))));
+    }
+
+    @Test
     public void bays() {
         Ship carrier = new Ship(ShipSize.TRANSPORT, 6, false, false);
         assertEquals(Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.SHUTTLE).installedHp(), 6.0);
