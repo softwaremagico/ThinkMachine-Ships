@@ -121,6 +121,11 @@ public final class EquipmentCatalog {
         return item("Anti-friction gel", Category.CONSTRUCTION, 4, 0, 1000.0 * dm, false);
     }
 
+    /** The manual also prices an application limited to the stern. */
+    public static Equipment sternAntiFrictionGel() {
+        return item("Stern anti-friction gel", Category.CONSTRUCTION, 4, 0, 1000, false);
+    }
+
     public static Equipment aquaticHull(Ship ship) {
         if (ship.size().ordinal() > ShipSize.HEAVY_FREIGHTER.ordinal()) {
             throw new IllegalArgumentException("Ship is too large for an aquatic hull");

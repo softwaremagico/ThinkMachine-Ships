@@ -18,6 +18,11 @@ public final class EnvironmentRules {
                 && java.util.Objects.requireNonNull(ship).size().ordinal() <= ShipSize.HEAVY_FREIGHTER.ordinal();
     }
 
+    /** Water landing and takeoff do not require the separate watercraft skill. */
+    public static boolean canNavigateOnWater(Ship ship, boolean aquaticHull, boolean watercraftSkill) {
+        return canOperateOnWater(ship, aquaticHull) && watercraftSkill;
+    }
+
     public static boolean propulsionJetsUsableInAtmosphere() {
         return false;
     }

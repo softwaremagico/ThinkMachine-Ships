@@ -6,6 +6,15 @@ import static org.testng.Assert.*;
 
 public class FiringRecoveryTest {
     @Test
+    public void torpedoPointBlankRequiresAnApproachTurn() {
+        assertTrue(TorpedoRules.canLaunch(false, false, 0));
+        assertFalse(TorpedoRules.canLaunch(true, false, 0));
+        assertTrue(TorpedoRules.canLaunch(true, false, 1));
+        assertFalse(TorpedoRules.canLaunch(true, true, 1));
+        assertFalse(TorpedoRules.canLaunch(false, true, 0));
+    }
+
+    @Test
     public void firingModes() {
         assertEquals(FiringRules.rockets(FiringRules.Mode.SALVO, 6), new FiringRules.Attack(6, 0, 3));
         assertEquals(FiringRules.missiles(FiringRules.Mode.BURST, 3), new FiringRules.Attack(3, 1, 1));

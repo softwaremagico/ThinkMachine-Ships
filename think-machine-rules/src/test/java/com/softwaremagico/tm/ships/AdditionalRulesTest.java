@@ -22,6 +22,8 @@ public class AdditionalRulesTest {
         Equipment gel = EquipmentCatalog.antiFrictionGel(ship);
         assertEquals(gel.hp(), 0);
         assertEquals(gel.price(), 2000.0);
+        assertEquals(EquipmentCatalog.sternAntiFrictionGel().hp(), 0.0);
+        assertEquals(EquipmentCatalog.sternAntiFrictionGel().price(), 1000.0);
         assertEquals(AntiFrictionGel.PHYSICAL.defenseDice(), 2);
         assertEquals(AntiFrictionGel.ENERGY.defenseDice(), 1);
         assertEquals(AntiFrictionGel.DURATION_WEEKS, 2);
@@ -45,6 +47,11 @@ public class AdditionalRulesTest {
         assertEquals(ShieldState.calibratedResistance(EquipmentCatalog.Shield.STANDARD,
                 ShieldState.calibrate(1, false)), 4);
         expectThrows(IllegalArgumentException.class, () -> ShieldState.calibrate(-1, false));
+        ShieldState.TurnCalibration calibration = new ShieldState.TurnCalibration(1, new ShieldState.Calibration(0))
+                .afterHit(1, 3, false).afterHit(1, 1, true);
+        assertEquals(calibration.atTurn(1).resistanceBonus(), 3);
+        assertEquals(calibration.atTurn(2).resistanceBonus(), 0);
+        assertEquals(calibration.afterHit(2, 1, false).atTurn(2).resistanceBonus(), 1);
     }
 
     @Test
@@ -146,6 +153,12 @@ public class AdditionalRulesTest {
         assertEquals(RemoteSystems.PROBE.armor(), 1);
         assertEquals(RemoteSystems.PROBE.minimumRangeAu(), 10);
         assertEquals(RemoteSystems.PROBE.maximumRangeAu(), 20);
+        assertEquals(RemoteSystems.PROBE_SPEED_PERCENT, 20);
+        assertEquals(RemoteSystems.LAUNCHER_CAPACITY, 1);
+        assertEquals(RemoteSystems.probeDetectionLevel(EquipmentCatalog.Sensor.INFRARED), 4);
+        assertTrue(RemoteSystems.canRelay(20, 20, 1));
+        assertFalse(RemoteSystems.canRelay(19, 20.1));
+        expectThrows(IllegalArgumentException.class, () -> RemoteSystems.canRelay(-1));
         assertEquals(RemoteSystems.BUOY.vitality(), 2);
         assertEquals(RemoteSystems.BUOY.armor(), 2);
         assertEquals(RemoteSystems.BUOY.rangeAu(), 20);
@@ -267,10 +280,17 @@ public class AdditionalRulesTest {
         assertEquals(EnvironmentRules.atmosphericPilotingPenalty(false, true), -6);
         assertTrue(EnvironmentRules.canOperateOnWater(
                 new Ship(ShipSize.FREIGHTER, 5, false, false), true));
+        Ship destroyer = new Ship(ShipSize.HEAVY_FREIGHTER, 5, true, false);
+        assertTrue(EnvironmentRules.canOperateOnWater(destroyer, true));
+        assertTrue(EnvironmentRules.canNavigateOnWater(destroyer, true, true));
+        assertFalse(EnvironmentRules.canNavigateOnWater(destroyer, true, false));
+        assertFalse(EnvironmentRules.canNavigateOnWater(destroyer, false, true));
         assertFalse(EnvironmentRules.canOperateOnWater(
                 new Ship(ShipSize.LINER, 6, false, false), true));
         assertFalse(EnvironmentRules.propulsionJetsUsableInAtmosphere());
         assertTrue(NavigationRules.dockingProvidesProtection());
+        assertFalse(NavigationRules.dockingRequiresOwnLifeSupport(true));
+        assertTrue(NavigationRules.dockingRequiresOwnLifeSupport(false));
     }
 
     @Test
@@ -349,6 +369,7 @@ public class AdditionalRulesTest {
         assertEquals(shielded.resistance(CloakingField.PHASE, 1, ShieldState.calibrate(2, false)), 0.0);
         assertEquals(shielded.resolveHit(9, CloakingField.PHASE, 1).hullDamage(), 9.0);
         assertEquals(shielded.resolveHit(9, CloakingField.SPECTRAL, 1).hullDamage(), 0.0);
+        assertEquals(shielded.resolveHit(9, true, CloakingField.SPECTRAL, 1).hullDamage(), 9.0);
         assertEquals(TorpedoRules.SHOOTDOWN_PENALTY, -6);
         assertEquals(TorpedoRules.ARMOR, 2);
         assertEquals(TorpedoRules.VITALITY, 3);

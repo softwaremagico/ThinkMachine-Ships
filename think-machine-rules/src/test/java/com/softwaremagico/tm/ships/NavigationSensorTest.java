@@ -6,6 +6,20 @@ import static org.testng.Assert.*;
 
 public class NavigationSensorTest {
     @Test
+    public void publishedTravelTablePreservesItsPrintedValues() {
+        assertEquals(NavigationRules.publishedTravelDays(1, 2), 5.0);
+        assertEquals(NavigationRules.publishedTravelDays(4, 6), 6.6);
+        assertEquals(NavigationRules.publishedTravelDays(9, 6), 14.9);
+        assertEquals(NavigationRules.publishedTravelDays(10, 28), 3.5);
+        for (int days = 1; days <= 10; days++) {
+            assertEquals(NavigationRules.publishedTravelDays(days, 10), (double) days);
+        }
+        expectThrows(IllegalArgumentException.class, () -> NavigationRules.publishedTravelDays(11, 10));
+        expectThrows(IllegalArgumentException.class, () -> NavigationRules.publishedTravelDays(1, 9));
+        expectThrows(IllegalArgumentException.class, () -> NavigationRules.publishedTravelDays(1, 30));
+    }
+
+    @Test
     public void courierPricesAndDeliveryTimes() {
         assertEquals(NavigationRules.messagePrice(2, 3, NavigationRules.MessageDelivery.LETTER), 10.0);
         assertEquals(NavigationRules.messagePrice(2, 3, NavigationRules.MessageDelivery.SMALL_PACKAGE), 20.0);
@@ -60,6 +74,11 @@ public class NavigationSensorTest {
 
     @Test
     public void scanAndTracking() {
+        assertTrue(SensorRules.canPsychicScan(10, 10, true, true));
+        assertFalse(SensorRules.canPsychicScan(10, 10.1, true, true));
+        assertFalse(SensorRules.canPsychicScan(10, 1, false, true));
+        assertFalse(SensorRules.canPsychicScan(10, 1, true, false));
+        expectThrows(IllegalArgumentException.class, () -> SensorRules.canPsychicScan(11, 1, true, true));
         assertTrue(SensorRules.identifiesIndividualShip(1, 4));
         assertFalse(SensorRules.identifiesIndividualShip(1, 3));
         assertFalse(SensorRules.identifiesIndividualShip(1.1, 4));

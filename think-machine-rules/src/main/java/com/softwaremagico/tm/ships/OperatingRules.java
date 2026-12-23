@@ -59,4 +59,9 @@ public final class OperatingRules {
         java.util.Objects.requireNonNull(design);
         return 10.0 * design.hull().size().damageModifier() * design.internalCargo();
     }
+
+    /** A ship using cargo space for extra passengers relies on ventilation from a breathable atmosphere. */
+    public static boolean canSupportOverloadedPassengers(boolean breathableAtmosphere, boolean exteriorOpeningsOpen) {
+        return breathableAtmosphere && exteriorOpeningsOpen;
+    }
 }

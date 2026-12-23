@@ -2,6 +2,20 @@ package com.softwaremagico.tm.ships;
 
 /** Navigation and transportation formulas from chapter 6. */
 public final class NavigationRules {
+    // Rows: 1–10 standard days; columns: 2–28% SOL in increments of two.
+    private static final double[][] PUBLISHED_TRAVEL_DAYS = {
+        {5, 2.5, 1.7, 1.3, 1, 0.8, 0.7, 0.6, 0.6, 0.5, 0.5, 0.4, 0.4, 0.4},
+        {10, 5, 3.3, 2.5, 2, 1.7, 1.4, 1.2, 1.1, 1, 0.9, 0.8, 0.8, 0.7},
+        {15, 7.5, 5, 3.8, 3, 2.5, 2.1, 1.9, 1.7, 1.5, 1.4, 1.2, 1.1, 1.1},
+        {20, 10, 6.6, 5, 4, 3.3, 2.8, 2.5, 2.2, 2, 1.8, 1.6, 1.5, 1.4},
+        {25, 12.5, 8.3, 6.3, 5, 4.2, 3.6, 3.1, 2.8, 2.5, 2.3, 2.1, 1.9, 1.8},
+        {30, 15, 10, 7.5, 6, 5, 4.3, 3.7, 3.3, 3, 2.7, 2.5, 2.3, 2.1},
+        {35, 17.5, 11.6, 8.8, 7, 5.8, 5, 4.3, 3.9, 3.5, 3.2, 2.9, 2.7, 2.5},
+        {40, 20, 13.3, 10, 8, 6.6, 5.7, 5, 4.4, 4, 3.6, 3.3, 3, 2.8},
+        {45, 22.5, 14.9, 11.3, 9, 7.5, 6.4, 5.6, 5, 4.5, 4.1, 3.7, 3.4, 3.2},
+        {50, 25, 16.6, 12.5, 10, 8.3, 7.1, 6.2, 5.5, 5, 4.5, 4.1, 3.8, 3.5}
+    };
+
     public enum NavigationResult { CRITICAL_SUCCESS, SUCCESS, FAILURE, CRITICAL_FAILURE }
     public enum Direction { NORTH, SOUTH, EAST, WEST, UP, DOWN, AHEAD, BEHIND }
     public enum MessageDelivery { LETTER, SMALL_PACKAGE, RADIO_DATA }
@@ -35,6 +49,16 @@ public final class NavigationRules {
             throw new IllegalArgumentException("Speed must be positive");
         }
         return daysAtTenPercent * 10 / speedPercent;
+    }
+
+    /** Returns the printed value, including the manual's irregular rounding. */
+    public static double publishedTravelDays(int daysAtTenPercent, int speedPercent) {
+        int column = speedPercent / 2 - 1;
+        if (daysAtTenPercent < 1 || daysAtTenPercent > PUBLISHED_TRAVEL_DAYS.length
+                || column < 0 || column >= PUBLISHED_TRAVEL_DAYS[0].length || speedPercent % 2 != 0) {
+            throw new IllegalArgumentException("Distance or speed outside the travel table");
+        }
+        return PUBLISHED_TRAVEL_DAYS[daysAtTenPercent - 1][column];
     }
 
     public static double combatNavigationSuccesses(double travelDays) {
@@ -75,6 +99,11 @@ public final class NavigationRules {
     /** Docked ships are protected by the station's shields. */
     public static boolean dockingProvidesProtection() {
         return true;
+    }
+
+    /** A docked vessel can rely on the station instead of its own life support. */
+    public static boolean dockingRequiresOwnLifeSupport(boolean docked) {
+        return !docked;
     }
 
     /** Damage bypasses armor and shields. A critical failure destroys the ship instead. */

@@ -53,3 +53,7 @@ El manual no relaciona los cuatro penalizadores de vitalidad crítica con porcen
 Las bahías de construcción comprueban tamaño, tecnología del astillero de origen, personal y disponibilidad de suministros. La recuperación de piezas aplica el daño al grado previo del componente e indica si queda daño permanente o se obtienen repuestos. Para el daño de carga se usa la capacidad interna equipada; para las armas, los HP instalados. En las reparaciones, el consumidor indica si corresponde usar una tirada compartida: el manual no delimita qué clases cuentan como naves grandes.
 
 El escaneo táctico registra un intento por nave y objetivo al comienzo del combate y limita su bonificación al primer turno. Los envíos distinguen carta, paquete físico y datos por radio; la tarifa tipada aplica un solo multiplicador por modalidad.
+
+`NavigationRules.publishedTravelDays` devuelve las 140 celdas publicadas de la tabla de viaje; `travelDays` conserva la fórmula continua para otras distancias y velocidades. La tabla de armamento tiene una prueba parametrizada por fila. Los sensores psíquicos aplican su alcance publicado y requieren un sensor de apoyo para detectar personas; su modificador y su nivel de información siguen sin estar publicados.
+
+Los jets de propulsión registran una sola activación por escena y conservan el daño entre escenas. `ShieldState.TurnCalibration` acumula las calibraciones de cada turno y las reinicia al siguiente. Los lanzamientos a quemarropa comprueban el turno de aproximación y los relés de boyas comprueban el alcance de cada tramo.

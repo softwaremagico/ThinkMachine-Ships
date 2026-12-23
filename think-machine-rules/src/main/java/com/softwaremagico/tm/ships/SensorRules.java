@@ -48,6 +48,15 @@ public final class SensorRules {
         };
     }
 
+    /** Psychic sensors need a supporting sensor and only scan people, not ships or debris. */
+    public static boolean canPsychicScan(int level, double distanceAu, boolean person, boolean supportSensor) {
+        EquipmentCatalog.Sensor.PSYCHIC.atLevel(level);
+        if (!Double.isFinite(distanceAu) || distanceAu < 0) {
+            throw new IllegalArgumentException("Invalid distance");
+        }
+        return person && supportSensor && distanceAu <= level;
+    }
+
     /** Empty when the scan fails or the sensor cannot detect the target. */
     public static java.util.Optional<Information> information(EquipmentCatalog.Sensor sensor, int successes,
                                                                boolean successful, double distanceAu, int sensorLevel) {

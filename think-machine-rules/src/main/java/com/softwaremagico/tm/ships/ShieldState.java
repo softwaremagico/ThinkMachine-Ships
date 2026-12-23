@@ -22,6 +22,29 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
         public int resistanceBonus() { return successes; }
     }
 
+    /** Calibration accumulates on hits during a turn and expires at the next turn. */
+    public record TurnCalibration(int turn, Calibration calibration) {
+        public TurnCalibration {
+            if (turn < 1) {
+                throw new IllegalArgumentException("Invalid combat turn");
+            }
+            Objects.requireNonNull(calibration);
+        }
+
+        public TurnCalibration afterHit(int currentTurn, int successes, boolean critical) {
+            int previous = atTurn(currentTurn).resistanceBonus();
+            int bonus = calibrate(successes, critical).resistanceBonus();
+            return new TurnCalibration(currentTurn, new Calibration(Math.addExact(previous, bonus)));
+        }
+
+        public Calibration atTurn(int currentTurn) {
+            if (currentTurn < turn) {
+                throw new IllegalArgumentException("Cannot apply calibration to an earlier turn");
+            }
+            return currentTurn == turn ? calibration : new Calibration(0);
+        }
+    }
+
     public static ShieldState charged(EquipmentCatalog.Shield shield) {
         return new ShieldState(shield, shield.vitality());
     }
@@ -77,7 +100,11 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
 
     /** Inactive shields caused by a cloaking field cannot block the hit either. */
     public HitResult resolveHit(double damageAfterArmor, CloakingField field, int level) {
-        return applyHit(damageAfterArmor, !active(field, level));
+        return resolveHit(damageAfterArmor, false, field, level);
+    }
+
+    public HitResult resolveHit(double damageAfterArmor, boolean physical, CloakingField field, int level) {
+        return applyHit(damageAfterArmor, !active(field, level) || physical);
     }
 
     private HitResult applyHit(double damageAfterArmor, boolean bypassShield) {
