@@ -121,6 +121,18 @@ public final class CombatRules {
         return victoryPoints == 0 ? 0 : (close ? -1 : 1);
     }
 
+    /** Stations and disabled ships lose a pursuit contest against a ship that can move. */
+    public static boolean winsPursuit(Ship ship, boolean disabled, int victoryPoints,
+                                      Ship opponent, boolean opponentDisabled, int opponentVictoryPoints) {
+        Objects.requireNonNull(ship);
+        Objects.requireNonNull(opponent);
+        if (victoryPoints < 0 || opponentVictoryPoints < 0) {
+            throw new IllegalArgumentException("Victory points cannot be negative");
+        }
+        return !ship.station() && !disabled
+                && (opponent.station() || opponentDisabled || victoryPoints > opponentVictoryPoints);
+    }
+
     public record RamDamage(double attacker, double target, boolean attackerDestroyed) { }
 
     /** Damage dice before armor and other mitigation, using armor values supplied by the caller. */

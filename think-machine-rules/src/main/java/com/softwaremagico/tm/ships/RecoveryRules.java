@@ -17,7 +17,27 @@ public final class RecoveryRules {
 
     public enum Salvage { INTACT, LIGHT_DAMAGE, MEDIUM_DAMAGE, SERIOUS_DAMAGE, PARTS, VAPORIZED }
     /** Replacement parts are reported in levels; a recovered system can have a permanent damage floor. */
-    public record RecoveredSystem(CombatRules.Damage damage, CombatRules.Damage repairFloor, int partsLevels) { }
+    public record RecoveredSystem(CombatRules.Damage damage, CombatRules.Damage repairFloor, int partsLevels) {
+        public RecoveredSystem {
+            java.util.Objects.requireNonNull(damage);
+            java.util.Objects.requireNonNull(repairFloor);
+            if (repairFloor.ordinal() > damage.ordinal() || partsLevels < 0
+                    || (partsLevels > 0 && damage != CombatRules.Damage.DESTROYED)) {
+                throw new IllegalArgumentException("Invalid recovered system");
+            }
+        }
+
+        /** Apply a completed repair to this component without erasing permanent damage. */
+        public RecoveredSystem finishRepair(RepairProgress progress, int availablePatches) {
+            if (progress.damage() != damage || damage.ordinal() <= repairFloor.ordinal()) {
+                throw new IllegalStateException("Repair cannot reduce this damage grade");
+            }
+            return new RecoveredSystem(progress.finish(availablePatches), repairFloor, partsLevels);
+        }
+    }
+
+    public record Cannibalization(SystemDamageState remainingSystem, Patch category, int patches, int hours) { }
+    public record NanoRepair(SystemDamageState system, int patchesUsed) { }
     private RecoveryRules() { }
 
     public static Salvage salvage(int d20) {
@@ -70,6 +90,19 @@ public final class RecoveryRules {
         };
     }
 
+    /** Each newly inflicted damage grade yields one patch and takes one hour. */
+    public static Cannibalization cannibalize(SystemEffects.System system, SystemDamageState state, int levels) {
+        Patch category = patchFor(system);
+        if (levels < 1 || levels > CombatRules.Damage.DESTROYED.ordinal() - state.grade().ordinal()) {
+            throw new IllegalArgumentException("Cannot dismantle that many system grades");
+        }
+        SystemDamageState remaining = state;
+        for (int level = 0; level < levels; level++) {
+            remaining = remaining.damageOneGrade();
+        }
+        return new Cannibalization(remaining, category, levels, levels);
+    }
+
     /** Critical points are repaired automatically when serious damage is restored. */
     public static boolean criticalPointsRepaired(CombatRules.Damage previous, CombatRules.Damage repaired) {
         return java.util.Objects.requireNonNull(previous) == CombatRules.Damage.SERIOUS
@@ -81,5 +114,18 @@ public final class RecoveryRules {
             throw new IllegalArgumentException("Roll must be a d20 result");
         }
         return patchAvailable && d20 <= 5;
+    }
+
+    /** A successful nanoengineer roll repairs one grade and consumes one matching patch. */
+    public static NanoRepair nanoengineerRepair(SystemDamageState system, int d20, int matchingPatches) {
+        if (matchingPatches < 0) {
+            throw new IllegalArgumentException("Invalid patch count");
+        }
+        boolean success = nanoengineerRepair(d20, matchingPatches > 0);
+        CombatRules.Damage damage = system.grade();
+        if (!success || damage == CombatRules.Damage.INTACT || damage == CombatRules.Damage.DESTROYED) {
+            return new NanoRepair(system, 0);
+        }
+        return new NanoRepair(system.repairOneGrade(), 1);
     }
 }

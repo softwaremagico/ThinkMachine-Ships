@@ -88,6 +88,38 @@ public final class FiringRules {
     public enum RepeatingBlasterMode { SINGLE, BURST, LONG_BURST }
     public record BlasterAttack(int hitModifier, int damageDiceBonus, boolean reloadCanStartImmediately) { }
 
+    /** Tracks the capacitor after a burst; weapon cadence is resolved separately. */
+    public record BlasterRecharge(int firedOn, boolean longBurst, int lastAttempt, boolean charged) {
+        public BlasterRecharge {
+            if (firedOn < 1 || lastAttempt < 0 || (lastAttempt != 0 && lastAttempt < firedOn)
+                    || (charged && lastAttempt == 0)) {
+                throw new IllegalArgumentException("Invalid blaster recharge state");
+            }
+        }
+
+        public boolean canAttempt(int turn) {
+            return !charged && turn >= firedOn && (!longBurst || turn > firedOn) && turn > lastAttempt;
+        }
+
+        public BlasterRecharge attempt(int turn, int d20) {
+            if (!canAttempt(turn)) {
+                throw new IllegalStateException("Cannot recharge this turn");
+            }
+            return new BlasterRecharge(firedOn, longBurst, turn, rechargeCapacitor(d20));
+        }
+
+        public boolean canFire(int turn) {
+            return charged && (longBurst ? turn > lastAttempt : turn >= lastAttempt);
+        }
+    }
+
+    public static BlasterRecharge blasterRechargeAfterBurst(RepeatingBlasterMode mode, int turn) {
+        if (java.util.Objects.requireNonNull(mode) == RepeatingBlasterMode.SINGLE) {
+            throw new IllegalArgumentException("Single shots do not need a capacitor recharge roll");
+        }
+        return new BlasterRecharge(turn, mode == RepeatingBlasterMode.LONG_BURST, 0, false);
+    }
+
     public static BlasterAttack repeatingBlaster(RepeatingBlasterMode mode) {
         return switch (java.util.Objects.requireNonNull(mode)) {
             case SINGLE -> new BlasterAttack(0, 0, true);

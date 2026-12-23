@@ -44,10 +44,55 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
             validateBay(hull, item);
             validateCloakingField(hull, item);
             validateShield(hull, item);
+            validateAuxiliaryEquipment(hull, item);
         }
         validateExpansions(hull, equipment);
         validateAutomation(hull, equipment);
         validatePropulsion(hull, equipment);
+        if (equipment.stream().filter(item -> isPropulsion(item, "Propulsion jets"))
+                .mapToDouble(Equipment::hp).sum() * 4 > 2 * hull.size().damageModifier()) {
+            throw new IllegalArgumentException("Propulsion jets exceed the +2 bonus limit");
+        }
+    }
+
+    private static boolean isPropulsion(Equipment item, String name) {
+        return item.category() == Shipyard.Category.PROPULSION && item.name().equals(name);
+    }
+
+    private static void validateAuxiliaryEquipment(Ship hull, Equipment item) {
+        int dm = hull.size().damageModifier();
+        Equipment expected;
+        if (isPropulsion(item, "Propulsion jets")) {
+            int bonus = discreteQuantity(item.hp() * 4 / dm, 1, 2, item.name());
+            expected = EquipmentCatalog.propulsionJets(hull, bonus);
+        } else if (isPropulsion(item, "Afterburner")) {
+            boolean doubleUses = item.hp() == 6;
+            int refills = discreteQuantity((item.price() - (doubleUses ? 900 : 700)) / 100,
+                    0, Integer.MAX_VALUE, item.name());
+            expected = EquipmentCatalog.afterburner(hull, item.technologyLevel(), doubleUses, refills);
+        } else if (item.category() == Shipyard.Category.LIFE_SUPPORT && item.name().equals("Extended supplies")) {
+            int grade = discreteQuantity(item.hp() / dm, 1, 5, item.name());
+            expected = EquipmentCatalog.extendedSupplies(hull, grade);
+        } else if (item.category() == Shipyard.Category.AUTOMATION && item.name().equals("Combat pilot")) {
+            int skill = discreteQuantity(item.price() / (300 * dm), 3, 13, item.name());
+            expected = AutomationCatalog.combatPilot(hull, skill);
+        } else if (item.category() == Shipyard.Category.WEAPONS && item.name().equals("Quantum detonator")) {
+            expected = EquipmentCatalog.quantumDetonator(hull, item.technologyLevel() == 6);
+        } else if (item.category() == Shipyard.Category.CONSTRUCTION && item.name().equals("Hull electrification")) {
+            expected = EquipmentCatalog.hullElectrification(hull);
+        } else {
+            return;
+        }
+        if (!item.equals(item.supertechnology() ? expected.miniaturized() : expected)) {
+            throw new IllegalArgumentException("Invalid equipment for this hull: " + item.name());
+        }
+    }
+
+    private static int discreteQuantity(double quantity, int min, int max, String name) {
+        if (quantity < min || quantity > max || quantity != Math.rint(quantity)) {
+            throw new IllegalArgumentException("Invalid equipment quantity: " + name);
+        }
+        return (int) quantity;
     }
 
     private static void validatePropulsion(Ship hull, List<Equipment> equipment) {
@@ -254,15 +299,16 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
     public int maneuverability(boolean propulsionJetsActive, boolean afterburnerActive) {
         int total = hull.maneuver();
         for (Equipment item : equipment) {
-            if (item.name().equals("Maneuver jets")) {
+            if (isPropulsion(item, "Maneuver jets")) {
                 double bonus = item.installedHp() / hull.size().damageModifier();
                 total += (int) Math.rint(bonus);
-            } else if (propulsionJetsActive && item.name().equals("Propulsion jets")) {
+            } else if (propulsionJetsActive && isPropulsion(item, "Propulsion jets")) {
                 double bonus = item.installedHp() * 4.0 / hull.size().damageModifier();
                 total += (int) Math.rint(bonus);
-            } else if (afterburnerActive && item.name().equals("Afterburner")) {
-                total += 2;
             }
+        }
+        if (afterburnerActive && equipment.stream().anyMatch(item -> isPropulsion(item, "Afterburner"))) {
+            total += 2;
         }
         return total;
     }
@@ -274,7 +320,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         }
         int speed = hull.speedPercent();
         for (Equipment item : equipment) {
-            if (item.name().equals("Improved engines")) {
+            if (isPropulsion(item, "Improved engines")) {
                 speed += 2 * (int) Math.rint(item.hp() / hull.size().damageModifier());
             }
         }
@@ -284,7 +330,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
     public int jumpCount() {
         int jumps = 0;
         for (Equipment item : equipment) {
-            if (item.name().equals("Jump drive")) {
+            if (isPropulsion(item, "Jump drive")) {
                 jumps += (int) Math.rint(item.hp() / hull.size().damageModifier());
             }
         }
@@ -318,18 +364,20 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
 
     /** Published upgrade durations replace the standard two weeks; months are taken as four weeks. */
     public int supplyWeeks() {
-        int weeks = 2;
+        return supplyUpgrade().map(SupplyUpgrade::approximateWeeks).orElse(RemoteSystems.STANDARD_SUPPLY_WEEKS);
+    }
+
+    /** The highest installed upgrade supplies the ship for its published duration. */
+    public java.util.Optional<SupplyUpgrade> supplyUpgrade() {
+        int highestGrade = 0;
         for (Equipment item : equipment) {
-            if (item.name().equals("Extended supplies")) {
-                double grade = item.hp() / hull.size().damageModifier();
-                if (grade != Math.rint(grade) || grade < 1 || grade > 5) {
-                    throw new IllegalStateException("Invalid extended supplies grade");
-                }
-                int[] durations = {4, 8, 16, 24, 52};
-                weeks = Math.max(weeks, durations[(int) grade - 1]);
+            if (item.category() == Shipyard.Category.LIFE_SUPPORT && item.name().equals("Extended supplies")) {
+                int grade = (int) (item.hp() / hull.size().damageModifier());
+                highestGrade = Math.max(highestGrade, grade);
             }
         }
-        return weeks;
+        return highestGrade == 0 ? java.util.Optional.empty()
+                : java.util.Optional.of(SupplyUpgrade.values()[highestGrade - 1]);
     }
 
     public boolean canInstallAt(Shipyard yard) {

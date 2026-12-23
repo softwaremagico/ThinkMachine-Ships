@@ -12,6 +12,21 @@ public record Minefield(int areas, int density) {
     public long damageDicePerHit() { return 2L * density; }
     public int detectionModifier() { return density; }
 
+    public static long magazineCapacity(int capacityUpgrades) {
+        if (capacityUpgrades < 0) {
+            throw new IllegalArgumentException("Invalid capacity upgrades");
+        }
+        return 20L + 10L * capacityUpgrades;
+    }
+
+    /** Returns the unused deployment charges after placing this field. */
+    public long remainingAmmunition(long available) {
+        if (available < ammunitionUsed()) {
+            throw new IllegalArgumentException("Insufficient ammunition for the minefield");
+        }
+        return available - ammunitionUsed();
+    }
+
     public boolean hits(int d20) {
         if (d20 < 1 || d20 > 20) {
             throw new IllegalArgumentException("Roll must be a d20 result");

@@ -6,6 +6,24 @@ import static org.testng.Assert.*;
 
 public class SystemsTest {
     @Test
+    public void auxiliaryEquipmentMustMatchTheHullAndTemporaryBonusLimits() {
+        Ship fighter = new Ship(ShipSize.SHUTTLE, 8, true, false);
+        Ship frigate = new Ship(ShipSize.TRANSPORT, 8, true, false);
+        Equipment jets = EquipmentCatalog.propulsionJets(fighter, 2);
+        Equipment afterburner = EquipmentCatalog.afterburner(fighter, 5, true, 1).miniaturized();
+        Equipment supplies = SupplyUpgrade.DEEP_SPACE.equipment(frigate).miniaturized();
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(fighter, java.util.List.of(jets, jets)));
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(frigate, java.util.List.of(jets)));
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(frigate, java.util.List.of(afterburner)));
+        expectThrows(IllegalArgumentException.class, () -> new ShipDesign(fighter, java.util.List.of(supplies)));
+        ShipDesign fitted = new ShipDesign(fighter, java.util.List.of(jets, afterburner));
+        assertEquals(fitted.maneuverability(true, true), 4);
+        ShipDesign longRange = new ShipDesign(frigate, java.util.List.of(supplies));
+        assertEquals(longRange.supplyUpgrade().orElseThrow(), SupplyUpgrade.DEEP_SPACE);
+        assertEquals(longRange.supplyWeeks(), 52);
+    }
+
+    @Test
     public void aerodynamicHullCanBeBuiltButCannotBeRetrofitted() {
         Ship ship = new Ship(ShipSize.FREIGHTER, 4, false, false);
         Shipyard yard = new Shipyard(false, 2, java.util.Map.of(

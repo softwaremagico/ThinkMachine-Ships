@@ -6,6 +6,22 @@ import static org.testng.Assert.*;
 
 public class FiringRecoveryTest {
     @Test
+    public void repeatingBlasterRechargeHasOneAttemptPerTurnAndLongBurstDelay() {
+        FiringRules.BlasterRecharge burst = FiringRules.blasterRechargeAfterBurst(FiringRules.RepeatingBlasterMode.BURST, 2);
+        assertTrue(burst.canAttempt(2));
+        FiringRules.BlasterRecharge failed = burst.attempt(2, 15);
+        assertFalse(failed.canFire(2));
+        expectThrows(IllegalStateException.class, () -> failed.attempt(2, 14));
+        assertTrue(failed.attempt(3, 14).canFire(3));
+        FiringRules.BlasterRecharge longBurst = FiringRules.blasterRechargeAfterBurst(
+                FiringRules.RepeatingBlasterMode.LONG_BURST, 2);
+        assertFalse(longBurst.canAttempt(2));
+        FiringRules.BlasterRecharge recharged = longBurst.attempt(3, 14);
+        assertFalse(recharged.canFire(3));
+        assertTrue(recharged.canFire(4));
+    }
+
+    @Test
     public void torpedoPointBlankRequiresAnApproachTurn() {
         assertTrue(TorpedoRules.canLaunch(false, false, 0));
         assertFalse(TorpedoRules.canLaunch(true, false, 0));
@@ -84,6 +100,33 @@ public class FiringRecoveryTest {
         assertEquals(RecoveryRules.recover(light, 4).damage(), destroyed);
         assertEquals(RecoveryRules.recover(intact, 5), new RecoveryRules.RecoveredSystem(destroyed, destroyed, 1));
         assertEquals(RecoveryRules.recover(intact, 6), new RecoveryRules.RecoveredSystem(destroyed, destroyed, 0));
+    }
+
+    @Test
+    public void recoveredComponentsRespectTheirPermanentDamageFloor() {
+        RecoveryRules.RecoveredSystem recovered = RecoveryRules.recover(CombatRules.Damage.INTACT, 3);
+        RepairProgress medium = RepairProgress.start(ShipSize.SHUTTLE, CombatRules.Damage.MEDIUM).work(10, false);
+        expectThrows(IllegalStateException.class, () -> recovered.finishRepair(medium, 0));
+        RecoveryRules.RecoveredSystem repaired = recovered.finishRepair(medium, 1);
+        assertEquals(repaired.damage(), CombatRules.Damage.LIGHT);
+        RepairProgress light = RepairProgress.start(ShipSize.SHUTTLE, CombatRules.Damage.LIGHT).work(5, false);
+        expectThrows(IllegalStateException.class, () -> repaired.finishRepair(light, 1));
+    }
+
+    @Test
+    public void dismantlingAndNanoengineersUsePatchesAtThePublishedRates() {
+        SystemDamageState damaged = new SystemDamageState(4, 5);
+        RecoveryRules.Cannibalization result = RecoveryRules.cannibalize(SystemEffects.System.ENGINES, damaged, 2);
+        assertEquals(result.patches(), 2);
+        assertEquals(result.hours(), 2);
+        assertEquals(result.category(), RecoveryRules.Patch.HIGH_TECH);
+        assertEquals(result.remainingSystem().grade(), CombatRules.Damage.SERIOUS);
+        expectThrows(IllegalArgumentException.class, () -> RecoveryRules.cannibalize(
+                SystemEffects.System.ENGINES, result.remainingSystem(), 2));
+        assertEquals(RecoveryRules.nanoengineerRepair(damaged, 5, 1),
+                new RecoveryRules.NanoRepair(new SystemDamageState(4, 1), 1));
+        assertEquals(RecoveryRules.nanoengineerRepair(damaged, 6, 1), new RecoveryRules.NanoRepair(damaged, 0));
+        assertEquals(RecoveryRules.nanoengineerRepair(damaged, 5, 0), new RecoveryRules.NanoRepair(damaged, 0));
     }
 
     @Test

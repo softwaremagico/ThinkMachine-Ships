@@ -114,6 +114,18 @@ public final class NavigationRules {
         return Math.max(0, roll - humanity);
     }
 
+    public enum EmergencyJumpOutcome { SUCCESS, FAILURE, DESTROYED }
+    public record EmergencyJump(EmergencyJumpOutcome outcome, int hullDamage) { }
+
+    /** Emergency jump damage goes straight to the hull; the caller supplies the critical-failure result. */
+    public static EmergencyJump resolveEmergencyJump(int roll, int humanity, boolean criticalFailure) {
+        int damage = emergencyJumpHullDamage(roll, humanity, false);
+        if (criticalFailure) {
+            return new EmergencyJump(EmergencyJumpOutcome.DESTROYED, 0);
+        }
+        return new EmergencyJump(damage == 0 ? EmergencyJumpOutcome.SUCCESS : EmergencyJumpOutcome.FAILURE, damage);
+    }
+
     public static double passengerSublightPrice(double standardDays, Cabin cabin) {
         requireNonNegative(standardDays);
         return 10 * standardDays * java.util.Objects.requireNonNull(cabin).multiplier;

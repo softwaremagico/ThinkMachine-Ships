@@ -60,6 +60,12 @@ public class NavigationSensorTest {
         assertEquals(NavigationRules.adjustedSublightSpeed(10, NavigationRules.NavigationResult.CRITICAL_SUCCESS), 12);
         assertEquals(NavigationRules.adjustedSublightSpeed(10, NavigationRules.NavigationResult.FAILURE), 8);
         assertEquals(NavigationRules.emergencyJumpHullDamage(16, 10, false), 6);
+        assertEquals(NavigationRules.resolveEmergencyJump(10, 10, false),
+                new NavigationRules.EmergencyJump(NavigationRules.EmergencyJumpOutcome.SUCCESS, 0));
+        assertEquals(NavigationRules.resolveEmergencyJump(16, 10, false),
+                new NavigationRules.EmergencyJump(NavigationRules.EmergencyJumpOutcome.FAILURE, 6));
+        assertEquals(NavigationRules.resolveEmergencyJump(20, 10, true),
+                new NavigationRules.EmergencyJump(NavigationRules.EmergencyJumpOutcome.DESTROYED, 0));
         expectThrows(IllegalArgumentException.class, () -> NavigationRules.emergencyJumpHullDamage(20, 10, true));
         assertEquals(NavigationRules.passageContractCoveredDays(4, 1, NavigationRules.Cabin.DORMITORY), 3);
         assertEquals(NavigationRules.passageContractCoveredDays(4, 1, NavigationRules.Cabin.SUITE), 0);

@@ -132,6 +132,9 @@ public class AdditionalRulesTest {
     public void minefieldImpactsAndDetection() {
         Minefield field = new Minefield(5, 4);
         assertEquals(field.ammunitionUsed(), 20);
+        assertEquals(field.remainingAmmunition(Minefield.magazineCapacity(0)), 0L);
+        assertEquals(field.remainingAmmunition(Minefield.magazineCapacity(1)), 10L);
+        expectThrows(IllegalArgumentException.class, () -> field.remainingAmmunition(19));
         assertEquals(field.damageDicePerHit(), 8);
         assertEquals(field.detectionSuccessesRequired(), 3);
         assertEquals(field.detectionModifier(), 4);
@@ -295,6 +298,13 @@ public class AdditionalRulesTest {
 
     @Test
     public void pursuitDodgeAndForcedEnginesInCombat() {
+        Ship ship = new Ship(ShipSize.FREIGHTER, 5, false, false);
+        Ship station = new Ship(ShipSize.FREIGHTER, 5, false, true);
+        assertTrue(CombatRules.winsPursuit(ship, false, 1, station, false, 5));
+        assertFalse(CombatRules.winsPursuit(station, false, 5, ship, false, 1));
+        assertFalse(CombatRules.winsPursuit(ship, true, 5, ship, false, 1));
+        assertTrue(CombatRules.winsPursuit(ship, false, 1, ship, true, 5));
+        assertFalse(CombatRules.winsPursuit(ship, false, 3, ship, false, 3));
         assertEquals(CombatRules.pursuitVictoryPoints(2, 3), 5);
         assertTrue(CombatRules.enginesDisabledByFumble(true));
         assertFalse(CombatRules.enginesDisabledByFumble(false));
