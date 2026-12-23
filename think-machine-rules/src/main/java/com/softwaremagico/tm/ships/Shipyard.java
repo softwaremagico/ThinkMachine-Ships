@@ -37,6 +37,13 @@ public record Shipyard(boolean military, int maxDamageModifier, Map<Category, In
         return equipmentTechnology >= 4 && equipmentTechnology <= level(category);
     }
 
+    /** Atmospheric aerodynamics must be fitted during original construction. */
+    public boolean canRetrofit(Equipment equipment) {
+        Objects.requireNonNull(equipment);
+        return !(equipment.category() == Category.CONSTRUCTION && equipment.name().equals("Aerodynamic hull"))
+                && canInstall(equipment.category(), equipment.effectiveTechnologyLevel());
+    }
+
     public boolean canRepair(Category category, int equipmentTechnology) {
         return equipmentTechnology >= 4 && equipmentTechnology <= level(category) + 1;
     }

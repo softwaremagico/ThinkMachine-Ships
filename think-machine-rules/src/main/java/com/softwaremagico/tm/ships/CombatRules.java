@@ -67,6 +67,19 @@ public final class CombatRules {
         return Objects.requireNonNull(ship).size().damageModifier() * (hull ? 2 : 1);
     }
 
+    /** Each worker rolls once per hour, except when the crew resolves the work with a shared roll. */
+    public static int repairRollsPerHour(Ship ship, boolean hull, int assignedWorkers, boolean sharedRoll) {
+        int maximumWorkers = maximumRepairWorkers(ship, hull);
+        if (assignedWorkers < 0 || assignedWorkers > maximumWorkers) {
+            throw new IllegalArgumentException("Invalid number of repair workers");
+        }
+        return sharedRoll ? Math.min(1, assignedWorkers) : assignedWorkers;
+    }
+
+    public static int hullRepairSuccesses(ShipSize size, boolean criticalVitality) {
+        return repairSuccesses(size, criticalVitality ? Repair.MEDIUM : Repair.LIGHT);
+    }
+
     /** Anti-friction coating adds a variable armor bonus (roll the indicated dice). */
     public static int antiFrictionArmorDice(boolean physical) {
         return physical ? AntiFrictionGel.PHYSICAL.defenseDice() : AntiFrictionGel.ENERGY.defenseDice();

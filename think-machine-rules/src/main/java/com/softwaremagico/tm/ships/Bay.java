@@ -36,6 +36,22 @@ public final class Bay {
         return BUILD_CREW[Objects.requireNonNull(size).ordinal()];
     }
 
+    /** Checks whether a construction bay can start a project with the available crew and supplies. */
+    public static boolean canStartConstruction(Size bay, Size craft, int craftTechnology,
+                                               int buildingShipyardTechnology, int trainedWorkers,
+                                               boolean suppliesAvailable) {
+        Objects.requireNonNull(bay);
+        Objects.requireNonNull(craft);
+        if (craftTechnology < 4 || craftTechnology > 8 || buildingShipyardTechnology < 4
+                || buildingShipyardTechnology > 8 || trainedWorkers < 0) {
+            throw new IllegalArgumentException("Invalid construction project");
+        }
+        return craft.ordinal() <= bay.ordinal()
+                && craftTechnology <= buildingShipyardTechnology
+                && trainedWorkers >= constructionWorkers(bay)
+                && suppliesAvailable;
+    }
+
     /**
      * One ship of the bay size or two per size step below it, with landing gear.
      * Manual example: a Freighter/Escort-sized bay accommodates 2 Shuttles/Fighters

@@ -4,6 +4,7 @@ package com.softwaremagico.tm.ships;
 public final class NavigationRules {
     public enum NavigationResult { CRITICAL_SUCCESS, SUCCESS, FAILURE, CRITICAL_FAILURE }
     public enum Direction { NORTH, SOUTH, EAST, WEST, UP, DOWN, AHEAD, BEHIND }
+    public enum MessageDelivery { LETTER, SMALL_PACKAGE, RADIO_DATA }
     public enum Cabin {
         CARGO(0.5), DORMITORY(1), CABIN(2), SUITE(4);
         private final double multiplier;
@@ -42,6 +43,12 @@ public final class NavigationRules {
     }
 
     public static int emergencyMiniJumpSuccesses() { return 10; }
+
+    /** A Navicom records one route per level. */
+    public static int navicomRouteCapacity(int level) {
+        EquipmentCatalog.navicom(level);
+        return level;
+    }
 
     /** Jump-map bonuses do not stack and do not apply to Navicom routes or emergency jumps. */
     public static int navigationBonus(int[] mapLevels, int navicomLevel, boolean storedRoute, boolean emergency) {
@@ -116,6 +123,22 @@ public final class NavigationRules {
         return 2 * (jumps + travelDaysToMeeting) * (packageDelivery ? 2 : 1) * (radio ? 3 : 1);
     }
 
+    /** The manual lists three distinct delivery modes, each with its own multiplier. */
+    public static double messagePrice(int jumps, double travelDaysToMeeting, MessageDelivery delivery) {
+        double letterPrice = messagePrice(jumps, travelDaysToMeeting, false, false);
+        return letterPrice * switch (java.util.Objects.requireNonNull(delivery)) {
+            case LETTER -> 1;
+            case SMALL_PACKAGE -> 2;
+            case RADIO_DATA -> 3;
+        };
+    }
+
+    /** Physical delivery usually takes as many days as the price in phoenix. */
+    public static double messageDays(int jumps, double travelDaysToMeeting, MessageDelivery delivery) {
+        return delivery == MessageDelivery.RADIO_DATA ? radioMessageDays(travelDaysToMeeting, jumps)
+                : messagePrice(jumps, travelDaysToMeeting, delivery);
+    }
+
     /** Radio transmission time in days: (12h x DTJ) + (12h x jumps). */
     public static double radioMessageDays(double travelDaysToMeeting, int jumps) {
         requireNonNegative(travelDaysToMeeting);
@@ -131,10 +154,16 @@ public final class NavigationRules {
 
     /** Engineers may force one extra speed category, at the cost of light engine damage on failure. */
     public static int forcedEngineSpeed(int currentSpeedPercent, boolean success) {
-        if (!success) {
-            return currentSpeedPercent;
-        }
-        return adjustedSublightSpeed(currentSpeedPercent, NavigationResult.CRITICAL_SUCCESS);
+        return forceEngines(currentSpeedPercent, success).speedPercent();
+    }
+
+    public record ForcedEngines(int speedPercent, boolean lightEngineDamage, boolean replotRoute) { }
+
+    /** A failed attempt inflicts light engine damage and invalidates the plotted route. */
+    public static ForcedEngines forceEngines(int currentSpeedPercent, boolean success) {
+        int speed = adjustedSublightSpeed(currentSpeedPercent,
+                success ? NavigationResult.CRITICAL_SUCCESS : NavigationResult.SUCCESS);
+        return new ForcedEngines(speed, !success, !success);
     }
 
     private static void requireNonNegative(double value) {

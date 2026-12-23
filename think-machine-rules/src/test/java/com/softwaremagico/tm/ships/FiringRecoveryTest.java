@@ -41,6 +41,21 @@ public class FiringRecoveryTest {
     }
 
     @Test
+    public void salvageAppliesDamageToTheExistingGrade() {
+        CombatRules.Damage intact = CombatRules.Damage.INTACT;
+        CombatRules.Damage light = CombatRules.Damage.LIGHT;
+        CombatRules.Damage serious = CombatRules.Damage.SERIOUS;
+        CombatRules.Damage destroyed = CombatRules.Damage.DESTROYED;
+        assertEquals(RecoveryRules.recover(light, 1), new RecoveryRules.RecoveredSystem(light, intact, 0));
+        assertEquals(RecoveryRules.recover(light, 2).damage(), CombatRules.Damage.MEDIUM);
+        assertEquals(RecoveryRules.recover(light, 3), new RecoveryRules.RecoveredSystem(serious, light, 0));
+        assertEquals(RecoveryRules.recover(intact, 4), new RecoveryRules.RecoveredSystem(serious, light, 0));
+        assertEquals(RecoveryRules.recover(light, 4).damage(), destroyed);
+        assertEquals(RecoveryRules.recover(intact, 5), new RecoveryRules.RecoveredSystem(destroyed, destroyed, 1));
+        assertEquals(RecoveryRules.recover(intact, 6), new RecoveryRules.RecoveredSystem(destroyed, destroyed, 0));
+    }
+
+    @Test
     public void stealthTreatment() {
         Ship ship = new Ship(ShipSize.TRANSPORT, 6, false, false);
         Equipment treatment = StealthHull.SIGNATURE_REDUCTION.equipment(ship, 2, 10);

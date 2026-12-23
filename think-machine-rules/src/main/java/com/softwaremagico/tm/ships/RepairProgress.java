@@ -46,7 +46,10 @@ public record RepairProgress(ShipSize size, CombatRules.Damage damage, int succe
         if (hullDamagePoints < 0) {
             throw new IllegalArgumentException("Invalid damage points");
         }
-        if (!hull || hullDamagePoints <= 2) {
+        if (!hull) {
+            return requiredPatches();
+        }
+        if (hullDamagePoints <= 2) {
             return 0;
         }
         return CombatRules.repairPatches(damage, size.damageModifier());

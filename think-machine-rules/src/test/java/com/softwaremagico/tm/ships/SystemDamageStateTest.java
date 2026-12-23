@@ -6,6 +6,19 @@ import static org.testng.Assert.*;
 
 public class SystemDamageStateTest {
     @Test
+    public void thresholdsUseHullDmCargoCapacityOrInstalledWeaponHp() {
+        Ship ship = new Ship(ShipSize.TRANSPORT, 5, false, false);
+        Equipment weapon = Weapon.HEAVY_PROJECTILE.equipment(true, false).miniaturized();
+        ShipDesign design = new ShipDesign(ship, java.util.List.of(weapon,
+                ExpansionRules.create(ship, ExpansionRules.Type.INTERNAL_CARGO, 4, 1).equipment()));
+        SystemDamageState sensors = SystemDamageState.forSystem(design, SystemEffects.System.SENSORS);
+        assertEquals(sensors.hit(15).grade(), CombatRules.Damage.SERIOUS);
+        assertEquals(sensors.hit(16).grade(), CombatRules.Damage.DESTROYED);
+        assertEquals(SystemDamageState.forSystem(design, SystemEffects.System.CARGO).threshold(), 60.0);
+        assertEquals(SystemDamageState.forWeapon(weapon).threshold(), 4.0);
+    }
+
+    @Test
     public void accumulatedDamageRepairAndReplacement() {
         SystemDamageState system = new SystemDamageState(4, 0).hit(3);
         assertEquals(system.grade(), CombatRules.Damage.INTACT);

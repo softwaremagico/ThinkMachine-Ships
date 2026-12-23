@@ -8,6 +8,22 @@ public record SystemDamageState(double threshold, double damage) {
         }
     }
 
+    /** Most systems use the ship DM; cargo and individual weapons have their own thresholds. */
+    public static SystemDamageState forSystem(ShipDesign design, SystemEffects.System system) {
+        return switch (java.util.Objects.requireNonNull(system)) {
+            case CARGO -> new SystemDamageState(design.internalCargo(), 0);
+            case WEAPON -> throw new IllegalArgumentException("Use the individual weapon's installed HP");
+            default -> new SystemDamageState(design.hull().size().damageModifier(), 0);
+        };
+    }
+
+    public static SystemDamageState forWeapon(Equipment weapon) {
+        if (!java.util.Objects.requireNonNull(weapon).weapon()) {
+            throw new IllegalArgumentException("Equipment is not a weapon");
+        }
+        return new SystemDamageState(weapon.installedHp(), 0);
+    }
+
     public CombatRules.Damage grade() {
         return CombatRules.systemDamage(damage, threshold);
     }

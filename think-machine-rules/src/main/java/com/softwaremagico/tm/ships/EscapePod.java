@@ -24,6 +24,14 @@ public enum EscapePod {
     public int armor() { return armor; }
     public int vitality() { return vitality; }
     public int speedPercent() { return 4; }
+
+    public static boolean beaconInterruptsSublight(boolean emitting, double distanceDtj) {
+        if (!Double.isFinite(distanceDtj) || distanceDtj < 0) {
+            throw new IllegalArgumentException("Invalid distance");
+        }
+        return emitting && distanceDtj <= BEACON_RANGE_DTJ;
+    }
+
     /** The lifeboat carries one month, rather than one week, of supplies. */
     public String suppliesDuration() { return this == LIFEBOAT ? "1 month" : "1 week"; }
     public Equipment equipment() {

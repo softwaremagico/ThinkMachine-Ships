@@ -6,6 +6,34 @@ import static org.testng.Assert.*;
 
 public class NavigationSensorTest {
     @Test
+    public void courierPricesAndDeliveryTimes() {
+        assertEquals(NavigationRules.messagePrice(2, 3, NavigationRules.MessageDelivery.LETTER), 10.0);
+        assertEquals(NavigationRules.messagePrice(2, 3, NavigationRules.MessageDelivery.SMALL_PACKAGE), 20.0);
+        assertEquals(NavigationRules.messagePrice(2, 3, NavigationRules.MessageDelivery.RADIO_DATA), 30.0);
+        assertEquals(NavigationRules.messageDays(2, 3, NavigationRules.MessageDelivery.LETTER), 10.0);
+        assertEquals(NavigationRules.messageDays(2, 3, NavigationRules.MessageDelivery.SMALL_PACKAGE), 20.0);
+        assertEquals(NavigationRules.messageDays(2, 3, NavigationRules.MessageDelivery.RADIO_DATA), 2.5);
+    }
+
+    @Test
+    public void tacticalScanBonusExpiresAfterTheFirstTurn() {
+        assertEquals(SensorRules.tacticalDamageBonus(3, 1), 3);
+        assertEquals(SensorRules.tacticalDamageBonus(3, 2), 0);
+        org.testng.Assert.expectThrows(IllegalArgumentException.class, () -> SensorRules.tacticalDamageBonus(3, 0));
+    }
+
+    @Test
+    public void tacticalScanAttemptConsumesBothBattleLimits() {
+        java.util.Map<String, String> attempts = new java.util.HashMap<>();
+        assertFalse(SensorRules.tryTacticalScan(attempts, "A", "B", false));
+        assertTrue(SensorRules.tryTacticalScan(attempts, "A", "B", true));
+        assertFalse(SensorRules.tryTacticalScan(attempts, "A", "C", true));
+        assertFalse(SensorRules.tryTacticalScan(attempts, "C", "B", true));
+        assertTrue(SensorRules.tryTacticalScan(attempts, "C", "A", true));
+        assertFalse(SensorRules.visualIdentification(-1));
+    }
+
+    @Test
     public void navigationAndCosts() {
         assertEquals(NavigationRules.travelDays(4, 8), 5.0);
         assertEquals(NavigationRules.combatNavigationSuccesses(2), 30.0);
@@ -23,10 +51,18 @@ public class NavigationSensorTest {
         assertEquals(NavigationRules.passageContractCoveredDays(4, 1, NavigationRules.Cabin.SUITE), 0);
         assertTrue(NavigationRules.passageContractCoversJump(4, NavigationRules.Cabin.DORMITORY));
         assertFalse(NavigationRules.passageContractCoversJump(4, NavigationRules.Cabin.CABIN));
+        assertEquals(NavigationRules.navicomRouteCapacity(1), 1);
+        assertEquals(NavigationRules.navicomRouteCapacity(4), 4);
+        expectThrows(IllegalArgumentException.class, () -> NavigationRules.navicomRouteCapacity(5));
+        assertEquals(NavigationRules.forceEngines(10, true), new NavigationRules.ForcedEngines(12, false, false));
+        assertEquals(NavigationRules.forceEngines(10, false), new NavigationRules.ForcedEngines(10, true, true));
     }
 
     @Test
     public void scanAndTracking() {
+        assertTrue(SensorRules.identifiesIndividualShip(1, 4));
+        assertFalse(SensorRules.identifiesIndividualShip(1, 3));
+        assertFalse(SensorRules.identifiesIndividualShip(1.1, 4));
         assertEquals(SensorRules.rollModifier(EquipmentCatalog.Sensor.RADAR), -2);
         assertEquals(SensorRules.maxDetectionLevel(EquipmentCatalog.Sensor.RADAR, true), 3);
         assertEquals(SensorRules.information(EquipmentCatalog.Sensor.RADAR, 5, true, 3, 5).orElseThrow(),

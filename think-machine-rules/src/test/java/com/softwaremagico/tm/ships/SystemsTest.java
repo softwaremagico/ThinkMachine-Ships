@@ -6,6 +6,31 @@ import static org.testng.Assert.*;
 
 public class SystemsTest {
     @Test
+    public void aerodynamicHullCanBeBuiltButCannotBeRetrofitted() {
+        Ship ship = new Ship(ShipSize.FREIGHTER, 4, false, false);
+        Shipyard yard = new Shipyard(false, 2, java.util.Map.of(
+                Shipyard.Category.CONSTRUCTION, 4, Shipyard.Category.SENSORS, 4,
+                Shipyard.Category.PROPULSION, 4, Shipyard.Category.LIFE_SUPPORT, 4));
+        Equipment aerodynamic = EquipmentCatalog.aerodynamicHull(ship);
+        ShipDesign design = new ShipDesign(ship, java.util.List.of(aerodynamic));
+        assertTrue(yard.canBuild(ship));
+        assertTrue(design.canInstallAt(yard));
+        assertFalse(yard.canRetrofit(aerodynamic));
+        assertTrue(yard.canRetrofit(EquipmentCatalog.landingGear(ship)));
+        assertFalse(yard.canRetrofit(EquipmentCatalog.jumpDrive(ship, 2)));
+    }
+
+    @Test
+    public void constructionBayRequiresSizeTechnologyCrewAndSupplies() {
+        Bay.Size bay = Bay.Size.FREIGHTER;
+        assertTrue(Bay.canStartConstruction(bay, Bay.Size.FREIGHTER, 6, 6, 25, true));
+        assertFalse(Bay.canStartConstruction(bay, Bay.Size.TRANSPORT, 6, 6, 25, true));
+        assertFalse(Bay.canStartConstruction(bay, Bay.Size.FREIGHTER, 7, 6, 25, true));
+        assertFalse(Bay.canStartConstruction(bay, Bay.Size.FREIGHTER, 6, 6, 24, true));
+        assertFalse(Bay.canStartConstruction(bay, Bay.Size.FREIGHTER, 6, 6, 25, false));
+    }
+
+    @Test
     public void publishedSupplyDurationsAndMiniaturizedPropulsion() {
         Ship ship = new Ship(ShipSize.FREIGHTER, 8, false, false);
         int[] weeks = {4, 8, 16, 24, 52};

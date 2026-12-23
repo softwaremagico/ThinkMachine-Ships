@@ -83,6 +83,32 @@ public final class CrewRules {
 
     public static final int LOW_CREW_PENALTY = -4;
 
+    /** Ships can remain operational with at least half the required crew. */
+    public static boolean canOperate(int requiredCrew, int availableCrew) {
+        if (requiredCrew < 1 || availableCrew < 0) {
+            throw new IllegalArgumentException("Invalid crew count");
+        }
+        return 2L * availableCrew >= requiredCrew;
+    }
+
+    public record StaffingEffect(Quality quality, int skillModifier) { }
+
+    /** The caller selects the small-ship rule where applicable. */
+    public static StaffingEffect staffingEffect(int requiredCrew, int availableCrew, Quality quality,
+                                                  boolean smallShip) {
+        Objects.requireNonNull(quality);
+        if (!canOperate(requiredCrew, availableCrew)) {
+            throw new IllegalArgumentException("Not enough crew to operate the ship");
+        }
+        if (availableCrew >= requiredCrew) {
+            return new StaffingEffect(quality, 0);
+        }
+        if (smallShip) {
+            return new StaffingEffect(quality, LOW_CREW_PENALTY);
+        }
+        return new StaffingEffect(Quality.values()[Math.max(0, quality.ordinal() - 1)], 0);
+    }
+
     /** Half the minimum crew gives one lower quality level, or -4 if already inexperienced. */
     public static int halfCrewPenalty(Quality quality) {
         return java.util.Objects.requireNonNull(quality) == Quality.INEXPERIENCED

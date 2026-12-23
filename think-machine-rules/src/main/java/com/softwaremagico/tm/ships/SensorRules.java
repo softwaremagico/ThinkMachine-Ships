@@ -128,9 +128,17 @@ public final class SensorRules {
 
     public static final int SILENT_MOVEMENT_HOURS = 24;
 
-    /** Visual identification is automatic at range 1, without a sensor roll. */
+    /** Hull type and visible weapons can be recognized at range 1 without a sensor roll. */
     public static boolean visualIdentification(double distanceAu) {
-        return Double.isFinite(distanceAu) && distanceAu <= 1;
+        return Double.isFinite(distanceAu) && distanceAu >= 0 && distanceAu <= 1;
+    }
+
+    /** Identifying the individual ship requires four successes on the jump-route lore roll. */
+    public static boolean identifiesIndividualShip(double distance, int successes) {
+        if (successes < 0) {
+            throw new IllegalArgumentException("Successes cannot be negative");
+        }
+        return visualIdentification(distance) && successes >= 4;
     }
 
     /** A ship approaching to visual range undetected can make one surprise attack round. */
@@ -176,6 +184,19 @@ public final class SensorRules {
         return scannedTargets.add(java.util.Objects.requireNonNull(target));
     }
 
+    /** Registers an attempt, including a failed roll, against both per-battle limits. */
+    public static boolean tryTacticalScan(java.util.Map<String, String> attempts, String scanner, String target,
+                                          boolean battleOpening) {
+        Objects.requireNonNull(attempts);
+        Objects.requireNonNull(scanner);
+        Objects.requireNonNull(target);
+        if (!battleOpening || attempts.containsKey(scanner) || attempts.containsValue(target)) {
+            return false;
+        }
+        attempts.put(scanner, target);
+        return true;
+    }
+
     /** Convoys at sublight speed can use slow Morse pulses instead of normal messages. */
     public static boolean canUseMorse(boolean sublight, boolean sameConvoy) {
         return sublight && sameConvoy;
@@ -186,5 +207,14 @@ public final class SensorRules {
             throw new IllegalArgumentException("Successes cannot be negative");
         }
         return successes;
+    }
+
+    /** The tactical scan bonus applies only to the first combat turn. */
+    public static int tacticalDamageBonus(int successes, int combatTurn) {
+        if (combatTurn < 1) {
+            throw new IllegalArgumentException("Combat turns start at one");
+        }
+        int bonus = tacticalDamageBonus(successes);
+        return combatTurn == 1 ? bonus : 0;
     }
 }

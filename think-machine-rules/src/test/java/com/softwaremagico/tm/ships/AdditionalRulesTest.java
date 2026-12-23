@@ -249,6 +249,9 @@ public class AdditionalRulesTest {
         assertEquals(OperatingRules.evacuationAssaults(new Ship(ShipSize.FREIGHTER, 5, false, false)), 0);
         assertEquals(OperatingRules.evacuationAssaults(new Ship(ShipSize.TRANSPORT, 5, false, false)), 4);
         assertEquals(EscapePod.BEACON_RANGE_DTJ, 0.25);
+        assertTrue(EscapePod.beaconInterruptsSublight(true, 0.25));
+        assertFalse(EscapePod.beaconInterruptsSublight(true, 0.26));
+        assertFalse(EscapePod.beaconInterruptsSublight(false, 0.1));
         assertEquals(NavigationRules.navigationBonus(new int[] {2, 4}, 0, false, false), 4);
         assertEquals(NavigationRules.navigationBonus(new int[] {2, 4}, 2, false, false), 6);
         assertEquals(NavigationRules.navigationBonus(new int[] {2, 4}, 2, true, false), 2);
@@ -296,6 +299,14 @@ public class AdditionalRulesTest {
 
     @Test
     public void mixedCrewAndAutomationRestrictions() {
+        assertFalse(CrewRules.canOperate(5, 2));
+        assertTrue(CrewRules.canOperate(5, 3));
+        assertEquals(CrewRules.staffingEffect(5, 3, CrewRules.Quality.VETERAN, false),
+                new CrewRules.StaffingEffect(CrewRules.Quality.NOVICE, 0));
+        assertEquals(CrewRules.staffingEffect(2, 1, CrewRules.Quality.VETERAN, true),
+                new CrewRules.StaffingEffect(CrewRules.Quality.VETERAN, -4));
+        assertEquals(CrewRules.staffingEffect(2, 2, CrewRules.Quality.VETERAN, true),
+                new CrewRules.StaffingEffect(CrewRules.Quality.VETERAN, 0));
         assertEquals(CrewRules.averageQuality(CrewRules.Quality.NOVICE, CrewRules.Quality.VETERAN),
                 CrewRules.Quality.VETERAN);
         assertEquals(CrewRules.averageQuality(CrewRules.Quality.INEXPERIENCED, CrewRules.Quality.NOVICE),
