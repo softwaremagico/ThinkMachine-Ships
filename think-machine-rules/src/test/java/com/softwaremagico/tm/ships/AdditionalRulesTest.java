@@ -14,6 +14,21 @@ public class AdditionalRulesTest {
         assertEquals(CriticalVitality.MINOR.penalty(), -1);
         assertEquals(CriticalVitality.NORMAL.actionPenalty(), 0);
         assertEquals(CriticalVitality.CRITICAL.actionPenalty(), -10);
+        assertEquals(CriticalVitality.forRemainingVitality(5), CriticalVitality.NORMAL);
+        assertEquals(CriticalVitality.forRemainingVitality(4), CriticalVitality.MINOR);
+        assertEquals(CriticalVitality.forRemainingVitality(3), CriticalVitality.LIGHT);
+        assertEquals(CriticalVitality.forRemainingVitality(2), CriticalVitality.SERIOUS);
+        assertEquals(CriticalVitality.forRemainingVitality(1), CriticalVitality.CRITICAL);
+        assertEquals(CriticalVitality.forRemainingVitality(0), CriticalVitality.CRITICAL);
+        assertEquals(CriticalVitality.forDamage(6, 0), CriticalVitality.NORMAL);
+        assertEquals(CriticalVitality.forDamage(6, 2), CriticalVitality.MINOR);
+        assertEquals(CriticalVitality.forDamage(6, 3), CriticalVitality.LIGHT);
+        assertEquals(CriticalVitality.forDamage(6, 4), CriticalVitality.SERIOUS);
+        assertEquals(CriticalVitality.forDamage(6, 5), CriticalVitality.CRITICAL);
+        assertEquals(CriticalVitality.forDamage(6, 6), CriticalVitality.CRITICAL);
+        assertEquals(CriticalVitality.forDamage(15, 12), CriticalVitality.LIGHT);
+        expectThrows(IllegalArgumentException.class, () -> CriticalVitality.forRemainingVitality(-1));
+        expectThrows(IllegalArgumentException.class, () -> CriticalVitality.forDamage(0, 1));
     }
 
     @Test
@@ -258,6 +273,14 @@ public class AdditionalRulesTest {
         assertEquals(design.speedPercent(), 12);
         assertEquals(design.jumpCount(), 1);
         assertEquals(design.supplyWeeks(), 4);
+        assertEquals(design.vitality(), 10.0);
+        assertEquals(design.remainingVitality(7), 3.0);
+        assertEquals(design.criticalVitality(5), CriticalVitality.NORMAL);
+        assertEquals(design.criticalVitality(6), CriticalVitality.MINOR);
+        assertEquals(design.criticalVitality(7), CriticalVitality.LIGHT);
+        assertEquals(design.criticalVitality(8), CriticalVitality.SERIOUS);
+        assertEquals(design.criticalVitality(9), CriticalVitality.CRITICAL);
+        assertEquals(design.criticalVitality(10), CriticalVitality.CRITICAL);
         assertEquals(PropulsionRules.afterburnerUses(false), 10);
         assertEquals(PropulsionRules.afterburnerUses(true, 2), 40);
         assertEquals(new ShipDesign(ship, java.util.List.of()).supplyWeeks(), 2);

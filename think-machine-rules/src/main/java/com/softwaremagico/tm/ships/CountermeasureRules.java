@@ -45,8 +45,8 @@ public final class CountermeasureRules {
     }
 
     private static int checkedEcmLevel(int level) {
-        if (level < 1 || level > 6) {
-            throw new IllegalArgumentException("ECM level must be 1–6");
+        if (level < 1 || level > 8) {
+            throw new IllegalArgumentException("ECM level must be 1–8");
         }
         return level;
     }

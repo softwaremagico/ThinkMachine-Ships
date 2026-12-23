@@ -18,6 +18,10 @@ public class CatalogCoverageTest {
         assertEquals(jets.technologyLevel(), 6);
         assertEquals(jets.installedHp(), 12.0);
         assertEquals(jets.installedPrice(), 6000.0);
+        Equipment jetsMax = EquipmentCatalog.maneuverJets(transport, 5);
+        assertEquals(jetsMax.technologyLevel(), 8);
+        assertEquals(jetsMax.installedHp(), 20.0);
+        assertEquals(jetsMax.installedPrice(), 10000.0);
 
         assertEquals(EquipmentCatalog.navicom(2).technologyLevel(), 5);
         assertEquals(EquipmentCatalog.navicom(4).installedPrice(), 8000.0);
@@ -47,6 +51,8 @@ public class CatalogCoverageTest {
         assertEquals(EquipmentCatalog.propulsionJets(transport, 2).installedHp(), 2.0);
         assertEquals(EquipmentCatalog.propulsionJets(transport, 2).installedPrice(), 200.0);
         assertEquals(EquipmentCatalog.ecm(6).installedPrice(), 15000.0);
+        assertEquals(EquipmentCatalog.ecm(8).installedPrice(), 20000.0);
+        assertEquals(EquipmentCatalog.ecm(8).technologyLevel(), 8);
         assertEquals(EquipmentCatalog.mineLayer(0, false).installedHp(), 80.0);
         assertEquals(EquipmentCatalog.mineLayer(0, false).installedPrice(), 10000.0);
     }

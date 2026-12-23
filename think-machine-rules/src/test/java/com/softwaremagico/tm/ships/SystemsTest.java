@@ -141,6 +141,22 @@ public class SystemsTest {
     }
 
     @Test
+    public void maneuverJetsUsePublishedTableUpToFive() {
+        Ship ship = new Ship(ShipSize.TRANSPORT, 8, true, false);
+        ShipDesign jets5 = new ShipDesign(ship, java.util.List.of(EquipmentCatalog.maneuverJets(ship, 5)));
+        assertEquals(jets5.maneuverability(false, false), 1); // base -4 +5
+        // NT6 allows total +3; NT8 allows total +5.
+        Equipment jets3 = EquipmentCatalog.maneuverJets(ship, 3);
+        new ShipDesign(ship, java.util.List.of(jets3));
+        expectThrows(IllegalArgumentException.class,
+                () -> new ShipDesign(ship, java.util.List.of(EquipmentCatalog.maneuverJets(ship, 3),
+                        EquipmentCatalog.maneuverJets(ship, 2))));
+        expectThrows(IllegalArgumentException.class,
+                () -> new ShipDesign(ship, java.util.List.of(EquipmentCatalog.maneuverJets(ship, 3),
+                        EquipmentCatalog.maneuverJets(ship, 3))));
+    }
+
+    @Test
     public void bays() {
         Ship carrier = new Ship(ShipSize.TRANSPORT, 6, false, false);
         assertEquals(Bay.equipment(carrier, Bay.Type.LANDING, Bay.Size.SHUTTLE).installedHp(), 6.0);
@@ -225,7 +241,8 @@ public class SystemsTest {
         assertEquals(SupplyUpgrade.EXPEDITION.duration(), "4 months");
         assertEquals(SupplyUpgrade.EXPEDITION.equipment(shuttle).technologyLevel(), 6);
         assertEquals(EquipmentCatalog.ecm(5).technologyLevel(), 6);
-        expectThrows(IllegalArgumentException.class, () -> EquipmentCatalog.ecm(7));
+        assertEquals(EquipmentCatalog.ecm(8).technologyLevel(), 8);
+        expectThrows(IllegalArgumentException.class, () -> EquipmentCatalog.ecm(9));
         assertEquals(EquipmentCatalog.propulsionJets(shuttle, 2).installedHp(), 0.5);
         assertEquals(EquipmentCatalog.quantumDetonator(shuttle, true).technologyLevel(), 6);
         assertEquals(EquipmentCatalog.mineLayer(1, true).installedHp(), 110.0);

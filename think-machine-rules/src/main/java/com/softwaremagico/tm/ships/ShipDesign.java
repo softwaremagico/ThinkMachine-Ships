@@ -124,7 +124,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
                 int limit = switch (name) {
                     case "Improved engines" -> 2 * (highestTechnology - 3);
                     case "Jump drive" -> highestTechnology - 3;
-                    default -> Math.min(3, highestTechnology - 3);
+                    default -> highestTechnology - 3;
                 };
                 if (total > limit) {
                     throw new IllegalArgumentException("Propulsion upgrades exceed technology limit: " + name);
@@ -366,6 +366,19 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
     /** Hull vitality after reinforced-hull expansions. */
     public double vitality() {
         return hull.vitality() + expansionHp(ExpansionRules.Type.REINFORCED_HULL);
+    }
+
+    /** Remaining hull vitality after damage (not below zero). */
+    public double remainingVitality(double damageTaken) {
+        if (!Double.isFinite(damageTaken) || damageTaken < 0) {
+            throw new IllegalArgumentException("Invalid damage");
+        }
+        return Math.max(0, vitality() - damageTaken);
+    }
+
+    /** Critical vitality applies to the last four hull vitality points. */
+    public CriticalVitality criticalVitality(double damageTaken) {
+        return CriticalVitality.forDamage(vitality(), damageTaken);
     }
 
     private double expansionHp(ExpansionRules.Type type) {

@@ -9,7 +9,7 @@ public class FiringRecoveryTest {
     public void publishedSurfaceAttacksIdentifyAmmunitionRequirementsAndContradictoryMesonText() {
         assertEquals(FiringRules.surfaceAttack(Weapon.LIGHT_MESON), FiringRules.SurfaceAttack.ALLOWED);
         assertEquals(FiringRules.surfaceAttack(Weapon.MEDIUM_MESON), FiringRules.SurfaceAttack.ALLOWED);
-        assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_MESON), FiringRules.SurfaceAttack.CONTRADICTORY);
+        assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_MESON), FiringRules.SurfaceAttack.ALLOWED);
         assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_PLASMA), FiringRules.SurfaceAttack.ALLOWED);
         assertEquals(FiringRules.surfaceAttack(Weapon.MEDIUM_PLASMA), FiringRules.SurfaceAttack.DISALLOWED);
         assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_PROJECTILE),

@@ -102,7 +102,8 @@ public final class EquipmentCatalog {
     }
 
     public static Equipment maneuverJets(Ship ship, int bonus) {
-        requireRange(bonus, 1, 3);
+        // Table allows up to +5 (NT8); the text mentions a +3 baseline but the table is used.
+        requireRange(bonus, 1, 5);
         int dm = ship.size().damageModifier();
         return item("Maneuver jets", Category.PROPULSION, bonus + 3, dm * bonus, 500 * dm * bonus, false);
     }
@@ -178,9 +179,10 @@ public final class EquipmentCatalog {
     }
 
     public static Equipment ecm(int level) {
-        // The text caps ECM at six, although its technology table lists levels seven and eight.
-        requireRange(level, 1, 6);
-        return item("ECM", Category.SENSORS, 4 + (level - 1) / 2, 1, 2500 * level, true);
+        // The table lists levels up to eight; the text mentioned six.
+        requireRange(level, 1, 8);
+        int tech = level <= 6 ? 4 + (level - 1) / 2 : level;
+        return item("ECM", Category.SENSORS, tech, 1, 2500 * level, true);
     }
 
     public static Equipment propulsionJets(Ship ship, int bonus) {
