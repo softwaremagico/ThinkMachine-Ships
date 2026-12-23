@@ -35,6 +35,11 @@ public record SystemDamageState(double threshold, double damage) {
         return new SystemDamageState(threshold, damage + amount);
     }
 
+    /** An EMP location hit raises the system damage by one grade, up to destroyed. */
+    public SystemDamageState damageOneGrade() {
+        return grade() == CombatRules.Damage.DESTROYED ? this : hit(threshold);
+    }
+
     /** A completed repair removes one grade; destroyed equipment must instead be replaced. */
     public SystemDamageState repairOneGrade() {
         if (grade() == CombatRules.Damage.INTACT || grade() == CombatRules.Damage.DESTROYED) {

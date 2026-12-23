@@ -322,6 +322,10 @@ public class AdditionalRulesTest {
         assertTrue(AutomationRules.usable(AutomationRules.System.AUTOPILOT, false));
         assertTrue(AutomationRules.usable(AutomationRules.System.AUTOPILOT, true));
         assertTrue(AutomationRules.manualOverrideAlwaysAvailable());
+        assertEquals(AutomationCatalog.mapper(5, 0).price(), 2000.0);
+        assertEquals(AutomationCatalog.mapper(5, 3).price(), 2600.0);
+        assertEquals(AutomationCatalog.mapper(5, 3).hp(), 1.0);
+        expectThrows(IllegalArgumentException.class, () -> AutomationCatalog.mapper(5, -1));
     }
 
     @Test

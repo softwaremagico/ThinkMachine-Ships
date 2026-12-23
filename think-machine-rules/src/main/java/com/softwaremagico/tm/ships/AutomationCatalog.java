@@ -32,10 +32,15 @@ public final class AutomationCatalog {
 
     /** The mapping computer has no specified technology level in the manual. */
     public static Equipment mapper(int technologyLevel, boolean preprogrammed) {
-        if (technologyLevel < 4 || technologyLevel > 8) {
-            throw new IllegalArgumentException("Invalid technology level");
+        return mapper(technologyLevel, preprogrammed ? 1 : 0);
+    }
+
+    /** Each standard preprogrammed system adds 200 phoenix; restricted routes have no fixed price. */
+    public static Equipment mapper(int technologyLevel, int preprogrammedSystems) {
+        if (technologyLevel < 4 || technologyLevel > 8 || preprogrammedSystems < 0) {
+            throw new IllegalArgumentException("Invalid mapper configuration");
         }
-        return item("Mapper", technologyLevel, 1, 2000 + (preprogrammed ? 200 : 0));
+        return item("Mapper", technologyLevel, 1, 2000 + 200.0 * preprogrammedSystems);
     }
 
     private static Equipment item(String name, int tech, double hp, double price) {

@@ -76,6 +76,11 @@ public class NavigationSensorTest {
 
     @Test
     public void communicationAndLock() {
+        assertTrue(SensorRules.canTransmit(true, false));
+        assertFalse(SensorRules.canTransmit(true, true));
+        assertFalse(SensorRules.canTransmit(false, false));
+        assertTrue(SensorRules.canAct(false));
+        assertFalse(SensorRules.canAct(true));
         assertEquals(SensorRules.communicationRange(EquipmentCatalog.Sensor.LASER_RADAR, 5, 1), 1.5);
         assertEquals(SensorRules.communicationRange(EquipmentCatalog.Sensor.EMS, 4, 5), 0.0);
         assertEquals(SensorRules.proximityDistance(5), 2.5);

@@ -128,6 +128,10 @@ public final class SensorRules {
 
     public static final int SILENT_MOVEMENT_HOURS = 24;
 
+    public static boolean canAct(boolean silentMovement) {
+        return !silentMovement;
+    }
+
     /** Hull type and visible weapons can be recognized at range 1 without a sensor roll. */
     public static boolean visualIdentification(double distanceAu) {
         return Double.isFinite(distanceAu) && distanceAu >= 0 && distanceAu <= 1;
@@ -200,6 +204,11 @@ public final class SensorRules {
     /** Convoys at sublight speed can use slow Morse pulses instead of normal messages. */
     public static boolean canUseMorse(boolean sublight, boolean sameConvoy) {
         return sublight && sameConvoy;
+    }
+
+    /** Audio, video and data require an active sensor system and are disrupted at sublight. */
+    public static boolean canTransmit(boolean activeSensors, boolean sublight) {
+        return activeSensors && !sublight;
     }
 
     public static int tacticalDamageBonus(int successes) {

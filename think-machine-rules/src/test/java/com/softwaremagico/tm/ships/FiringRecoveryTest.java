@@ -18,6 +18,7 @@ public class FiringRecoveryTest {
         assertEquals(FiringRules.aimedShotModifier(CombatRules.Location.HULL), -2);
         assertEquals(FiringRules.aimedShotModifier(CombatRules.Location.SENSORS), -6);
         assertEquals(FiringRules.antiArmorProtection(5), 3);
+        assertEquals(FiringRules.antiArmorBlasterShieldBonus(), 2);
         assertEquals(FiringRules.defensiveBeamModifier(false, true), -3);
         assertEquals(FiringRules.laserDamageModifier(FiringRules.LaserEnvironment.NEBULA), -3);
         assertEquals(FiringRules.repeatingBlaster(FiringRules.RepeatingBlasterMode.LONG_BURST),
@@ -27,6 +28,27 @@ public class FiringRecoveryTest {
         assertEquals(FiringRules.electromagneticTorpedoSystemHits(true, true), 8);
         assertEquals(FiringRules.electromagneticTorpedoSystemHits(false, true), 0);
         assertEquals(FiringRules.ballisticBurstAmmunition(), 100);
+    }
+
+    @Test
+    public void empTorpedoSkipsHullAndCrewButCanHitASystemRepeatedly() {
+        assertEquals(FiringRules.electromagneticTorpedoLocations(true, false, false, 1, 12, 12, 19, 20),
+                java.util.List.of(CombatRules.Location.SENSORS, CombatRules.Location.SENSORS));
+        assertEquals(FiringRules.electromagneticTorpedoLocations(true, true, true, 11, 12, 13, 14, 15, 16, 17, 19),
+                java.util.List.of(CombatRules.Location.ENGINES, CombatRules.Location.SENSORS,
+                        CombatRules.Location.LIFE_SUPPORT, CombatRules.Location.WEAPONS, CombatRules.Location.CARGO,
+                        CombatRules.Location.MANEUVER_THRUSTERS, CombatRules.Location.JUMP_DRIVE,
+                        CombatRules.Location.COMPUTERS));
+        assertTrue(FiringRules.electromagneticTorpedoLocations(false, false, true).isEmpty());
+        expectThrows(IllegalArgumentException.class,
+                () -> FiringRules.electromagneticTorpedoLocations(true, false, true, 11));
+        assertEquals(FiringRules.electromagneticTorpedoPrice(false), 2000);
+        assertEquals(FiringRules.electromagneticTorpedoPrice(true), 3000);
+        SystemDamageState sensors = new SystemDamageState(4, 3).damageOneGrade().damageOneGrade();
+        assertEquals(sensors.grade(), CombatRules.Damage.MEDIUM);
+        SystemDamageState destroyed = sensors.damageOneGrade().damageOneGrade();
+        assertEquals(destroyed.grade(), CombatRules.Damage.DESTROYED);
+        assertEquals(destroyed.damageOneGrade(), destroyed);
     }
 
     @Test

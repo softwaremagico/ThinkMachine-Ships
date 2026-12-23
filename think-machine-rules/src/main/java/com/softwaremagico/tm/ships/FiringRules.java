@@ -67,6 +67,11 @@ public final class FiringRules {
         return armor / 2 + armor % 2;
     }
 
+    /** A shield gets +2 resistance against an anti-armor blaster hit. */
+    public static int antiArmorBlasterShieldBonus() {
+        return 2;
+    }
+
     public static int defensiveBeamModifier(boolean workingSensors, boolean detected) {
         return workingSensors && detected ? 2 : -3;
     }
@@ -100,6 +105,27 @@ public final class FiringRules {
 
     public static int electromagneticTorpedoSystemHits(boolean penetratedShields, boolean heavy) {
         return !penetratedShields ? 0 : heavy ? 8 : 5;
+    }
+
+    /** Rolls referring to the hull or crew have no effect; repeated system locations count separately. */
+    public static java.util.List<CombatRules.Location> electromagneticTorpedoLocations(
+            boolean penetratedShields, boolean heavy, boolean hasComputers, int... rolls) {
+        int expected = electromagneticTorpedoSystemHits(penetratedShields, heavy);
+        if (rolls.length != expected) {
+            throw new IllegalArgumentException("Expected " + expected + " location rolls");
+        }
+        java.util.List<CombatRules.Location> locations = new java.util.ArrayList<>();
+        for (int roll : rolls) {
+            CombatRules.Location location = CombatRules.hitLocation(roll, false, hasComputers);
+            if (location != CombatRules.Location.HULL && location != CombatRules.Location.BRIDGE) {
+                locations.add(location);
+            }
+        }
+        return java.util.List.copyOf(locations);
+    }
+
+    public static int electromagneticTorpedoPrice(boolean heavy) {
+        return heavy ? 3000 : Weapon.EMP_TORPEDO_LAUNCHER.ammunitionUnitPrice().orElseThrow();
     }
 
     public static int ballisticBurstAmmunition() { return 100; }
