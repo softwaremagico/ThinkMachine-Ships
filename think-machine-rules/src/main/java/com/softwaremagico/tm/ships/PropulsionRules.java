@@ -5,6 +5,34 @@ public final class PropulsionRules {
     public static final int JET_FREE_TURNS = 3;
     public static final int AFTERBURNER_DURATION_TURNS = 6;
 
+    /** One charge gives six rounds of +2 maneuverability unless a piloting fumble disables the engines. */
+    public record AfterburnerState(int charges, int roundsRemaining, boolean enginesDisabled) {
+        public AfterburnerState {
+            if (charges < 0 || roundsRemaining < 0 || roundsRemaining > AFTERBURNER_DURATION_TURNS
+                    || (enginesDisabled && roundsRemaining != 0)) {
+                throw new IllegalArgumentException("Invalid afterburner state");
+            }
+        }
+
+        public AfterburnerState ignite() {
+            if (charges == 0 || roundsRemaining > 0 || enginesDisabled) {
+                throw new IllegalStateException("Afterburner cannot ignite");
+            }
+            return new AfterburnerState(charges - 1, AFTERBURNER_DURATION_TURNS, false);
+        }
+
+        public int maneuverBonus() {
+            return roundsRemaining > 0 ? 2 : 0;
+        }
+
+        public AfterburnerState endRound(boolean pilotingFumble) {
+            if (roundsRemaining == 0) {
+                return this;
+            }
+            return new AfterburnerState(charges, pilotingFumble ? 0 : roundsRemaining - 1, pilotingFumble);
+        }
+    }
+
     /** A jet activation is continuous and cannot be restarted within the same scene. */
     public record JetState(int turnsUsed, boolean firing, boolean damaged) {
         public JetState {

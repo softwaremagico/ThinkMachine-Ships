@@ -6,6 +6,24 @@ import static org.testng.Assert.*;
 
 public class PropulsionRulesTest {
     @Test
+    public void afterburnerConsumesOneChargeAndEndsAfterSixRoundsOrOnAFumble() {
+        PropulsionRules.AfterburnerState active = new PropulsionRules.AfterburnerState(1, 0, false).ignite();
+        assertEquals(active.charges(), 0);
+        for (int round = 0; round < 6; round++) {
+            assertEquals(active.maneuverBonus(), 2);
+            active = active.endRound(false);
+        }
+        assertEquals(active.maneuverBonus(), 0);
+        assertFalse(active.enginesDisabled());
+        expectThrows(IllegalStateException.class, active::ignite);
+        PropulsionRules.AfterburnerState failed = new PropulsionRules.AfterburnerState(2, 0, false)
+                .ignite().endRound(true);
+        assertTrue(failed.enginesDisabled());
+        assertEquals(failed.maneuverBonus(), 0);
+        expectThrows(IllegalStateException.class, failed::ignite);
+    }
+
+    @Test
     public void jetsCannotRestartDuringASceneAndDamagePersists() {
         PropulsionRules.JetState ready = new PropulsionRules.JetState(0, false, false);
         PropulsionRules.JetState first = ready.fire(false, null);
