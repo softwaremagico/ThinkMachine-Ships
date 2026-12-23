@@ -114,6 +114,12 @@ public class AdditionalRulesTest {
         assertTrue(CamouflageRules.missileDetonatesImmediately());
         assertFalse(CamouflageRules.weaponEffective(false));
         assertTrue(CamouflageRules.weaponEffective(true));
+        assertEquals(CamouflageRules.weaponOutcome(Weapon.HEAVY_PROJECTILE), CamouflageRules.WeaponOutcome.EFFECTIVE);
+        assertEquals(CamouflageRules.weaponOutcome(Weapon.HEAVY_LASER), CamouflageRules.WeaponOutcome.INEFFECTIVE);
+        assertEquals(CamouflageRules.weaponOutcome(Weapon.EMP_TORPEDO_LAUNCHER),
+                CamouflageRules.WeaponOutcome.DETONATES_ON_LAUNCH);
+        assertEquals(CamouflageRules.weaponOutcome(Missile.SPARROW), CamouflageRules.WeaponOutcome.DETONATES_ON_LAUNCH);
+        assertEquals(CamouflageRules.weaponOutcome(Missile.PLASMA_BOMB), CamouflageRules.WeaponOutcome.INEFFECTIVE);
         assertEquals(CamouflageRules.visualToHitPenalty(true, 2), -4);
         assertEquals(CamouflageRules.visualToHitPenalty(false, 3), 0);
         assertEquals(CamouflageRules.maneuverPenalty(CloakingField.TEMPORAL), -1);

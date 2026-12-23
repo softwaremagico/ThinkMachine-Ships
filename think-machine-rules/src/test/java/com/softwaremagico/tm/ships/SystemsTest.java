@@ -6,6 +6,39 @@ import static org.testng.Assert.*;
 
 public class SystemsTest {
     @Test
+    public void minimumCrewAndPayIncludeAutomationAndGunners() {
+        Ship frigate = new Ship(ShipSize.TRANSPORT, 5, true, false);
+        ShipDesign design = new ShipDesign(frigate, java.util.List.of(EquipmentCatalog.automation(5, 4),
+                Weapon.LIGHT_MESON.equipment(false, false)));
+        assertEquals(design.crewRequirements(), new CrewRules.Requirements(1, 1, 9, 4, 0));
+        assertEquals(design.minimumCrew(), 19);
+        assertEquals(design.minimumCrewMonthlyPay(CrewRules.Quality.VETERAN, true), 446.0);
+    }
+
+    @Test
+    public void shieldHitUsesGeneratorDamageAndActiveFieldBeforeDepletingVitality() {
+        ShieldState shield = ShieldState.charged(EquipmentCatalog.Shield.STANDARD);
+        ShieldState.Calibration calibration = ShieldState.calibrate(1, false);
+        ShieldState.HitResult hit = shield.resolveIncomingHit(5, false, 8, CombatRules.Damage.MEDIUM,
+                calibration, CloakingField.GRAVITIC);
+        assertTrue(hit.blocked());
+        assertEquals(hit.shield().vitality(), 4.5);
+        assertEquals(hit.hullDamage(), 0.0);
+        assertEquals(hit.shield().recharge(10, CombatRules.Damage.MEDIUM).vitality(), 7.5);
+        ShieldState.HitResult finalHit = hit.shield().resolveIncomingHit(20, false, 8, CombatRules.Damage.MEDIUM,
+                calibration, CloakingField.GRAVITIC);
+        assertTrue(finalHit.blocked());
+        assertEquals(finalHit.shield().vitality(), 0.0);
+        assertEquals(finalHit.hullDamage(), 0.0);
+        assertEquals(shield.resolveIncomingHit(5, true, 8, CombatRules.Damage.INTACT, calibration, null)
+                .hullDamage(), 5.0);
+        assertEquals(shield.resolveIncomingHit(5, false, 8, CombatRules.Damage.SERIOUS, calibration, null)
+                .hullDamage(), 5.0);
+        assertEquals(shield.resolveIncomingHit(5, false, 8, CombatRules.Damage.INTACT, calibration, CloakingField.PHASE)
+                .hullDamage(), 5.0);
+    }
+
+    @Test
     public void auxiliaryEquipmentMustMatchTheHullAndTemporaryBonusLimits() {
         Ship fighter = new Ship(ShipSize.SHUTTLE, 8, true, false);
         Ship frigate = new Ship(ShipSize.TRANSPORT, 8, true, false);

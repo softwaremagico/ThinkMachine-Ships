@@ -6,6 +6,25 @@ import static org.testng.Assert.*;
 
 public class NavigationSensorTest {
     @Test
+    public void establishAndDisruptWeaponLock() {
+        EquipmentCatalog.Sensor radar = EquipmentCatalog.Sensor.RADAR;
+        assertEquals(SensorRules.acquireWeaponLock(radar, 4, 4, 5, 0), 3);
+        assertEquals(SensorRules.acquireWeaponLock(radar, 4, 4, 2, 1), 1);
+        assertEquals(SensorRules.acquireWeaponLock(radar, 4, 4, 2, 2), 0);
+        assertEquals(SensorRules.acquireWeaponLock(radar, 4, 4, 1, 0), 0);
+        assertEquals(SensorRules.acquireWeaponLock(radar, 4, 4.1, 5, 0), 0);
+    }
+
+    @Test
+    public void proximityScanRetriesAtHalfRangeThenVisualRange() {
+        assertFalse(SensorRules.canRetryProximityScan(8, 4.1, 1));
+        assertTrue(SensorRules.canRetryProximityScan(8, 4, 1));
+        assertFalse(SensorRules.canRetryProximityScan(8, 2, 2));
+        assertTrue(SensorRules.canRetryProximityScan(8, 1, 2));
+        assertFalse(SensorRules.canRetryProximityScan(8, 1, 3));
+    }
+
+    @Test
     public void publishedTravelTablePreservesItsPrintedValues() {
         assertEquals(NavigationRules.publishedTravelDays(1, 2), 5.0);
         assertEquals(NavigationRules.publishedTravelDays(4, 6), 6.6);

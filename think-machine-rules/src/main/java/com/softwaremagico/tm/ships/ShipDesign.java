@@ -47,7 +47,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
             validateAuxiliaryEquipment(hull, item);
         }
         validateExpansions(hull, equipment);
-        validateAutomation(hull, equipment);
+        crewRequirements(hull, equipment);
         validatePropulsion(hull, equipment);
         if (equipment.stream().filter(item -> isPropulsion(item, "Propulsion jets"))
                 .mapToDouble(Equipment::hp).sum() * 4 > 2 * hull.size().damageModifier()) {
@@ -133,7 +133,7 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
         }
     }
 
-    private static void validateAutomation(Ship hull, List<Equipment> equipment) {
+    private static CrewRules.Requirements crewRequirements(Ship hull, List<Equipment> equipment) {
         int total = 0;
         int maxTech = 4;
         for (Equipment item : equipment) {
@@ -150,9 +150,20 @@ public record ShipDesign(Ship hull, List<Equipment> equipment) {
             total = Math.addExact(total, hp);
             maxTech = Math.max(maxTech, item.technologyLevel());
         }
-        if (total > 0) {
-            CrewRules.automatedRequirements(hull.size(), total, maxTech);
-        }
+        return CrewRules.automatedRequirements(hull.size(), total, maxTech);
+    }
+
+    /** Minimum operating crew after automation; weapons add their own gunners. */
+    public CrewRules.Requirements crewRequirements() {
+        return crewRequirements(hull, equipment);
+    }
+
+    public int minimumCrew() {
+        return Math.addExact(crewRequirements().total(), CrewRules.gunners(this));
+    }
+
+    public double minimumCrewMonthlyPay(CrewRules.Quality quality, boolean captain) {
+        return crewRequirements().monthlyPay(quality, CrewRules.gunners(this), captain);
     }
 
     private static void validateExpansions(Ship hull, List<Equipment> equipment) {

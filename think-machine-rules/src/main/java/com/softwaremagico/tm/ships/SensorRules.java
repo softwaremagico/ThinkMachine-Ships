@@ -191,6 +191,33 @@ public final class SensorRules {
         return Math.max(0, scanLevel - defenderVictoryPoints);
     }
 
+    /**
+     * Establishes a lock using the sensor's lock-specific information limit.
+     * The defender may reduce an established lock without breaking it until it reaches zero.
+     */
+    public static int acquireWeaponLock(EquipmentCatalog.Sensor sensor, int sensorLevel, double distanceAu,
+                                        int scanSuccesses, int defenderVictoryPoints) {
+        Objects.requireNonNull(sensor).atLevel(sensorLevel);
+        if (!Double.isFinite(distanceAu) || distanceAu < 0 || scanSuccesses < 0 || defenderVictoryPoints < 0) {
+            throw new IllegalArgumentException("Invalid weapon lock scan");
+        }
+        int scanLevel = Math.min(maxDetectionLevel(sensor, true), scanSuccesses);
+        return distanceAu > sensorLevel || scanLevel < 2 ? 0 : weaponLockLevel(scanLevel, defenderVictoryPoints);
+    }
+
+    /** After a failed proximity scan, retries are at half the original range and then at visual range. */
+    public static boolean canRetryProximityScan(double initialDistance, double distance, int failedScans) {
+        double halfDistance = proximityRetrialDistance(initialDistance);
+        if (!Double.isFinite(distance) || distance < 0 || failedScans < 1) {
+            throw new IllegalArgumentException("Invalid proximity scan retry");
+        }
+        return switch (failedScans) {
+            case 1 -> distance <= halfDistance || visualIdentification(distance);
+            case 2 -> visualIdentification(distance);
+            default -> false;
+        };
+    }
+
     /** Only one tactical scan per target per battle, even if the scan failed. */
     public static boolean canTacticalScan(java.util.Set<String> scannedTargets, String target) {
         java.util.Objects.requireNonNull(scannedTargets);

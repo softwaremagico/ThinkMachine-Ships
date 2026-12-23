@@ -93,6 +93,38 @@ public record ShieldState(EquipmentCatalog.Shield shield, double vitality) {
         return new ShieldState(shield, Math.min(shield.vitality(), vitality + hours * shield.vitality() / 10));
     }
 
+    /** A damaged generator can reduce usable shield vitality and prevent recharging. */
+    public ShieldState recharge(double hours, CombatRules.Damage generatorDamage) {
+        if (!Double.isFinite(hours) || hours < 0) {
+            throw new IllegalArgumentException("Invalid recharge time");
+        }
+        double maximum = shield.vitality() * SystemEffects.shieldVitalityMultiplier(generatorDamage);
+        return new ShieldState(shield, Math.min(maximum, vitality + hours * maximum / 10));
+    }
+
+    /**
+     * Resolves a hit using the rolled shield resistance, generator damage, calibration and active field.
+     * Hull damage is returned before applying hull armor.
+     */
+    public HitResult resolveIncomingHit(double damage, boolean physical, double rolledResistance,
+                                        CombatRules.Damage generatorDamage, Calibration calibration,
+                                        CloakingField activeField) {
+        if (!Double.isFinite(damage) || damage < 0 || !Double.isFinite(rolledResistance) || rolledResistance < 0) {
+            throw new IllegalArgumentException("Invalid damage or rolled resistance");
+        }
+        Objects.requireNonNull(calibration);
+        ShieldState usable = recharge(0, generatorDamage);
+        double fieldMultiplier = activeField == null ? 1 : activeField.shieldResistanceMultiplier();
+        if (physical || !usable.active() || fieldMultiplier == 0) {
+            return new HitResult(usable, damage, false);
+        }
+        double generatorMultiplier = SystemEffects.effect(SystemEffects.System.SHIELD_GENERATOR, generatorDamage)
+                .capacityMultiplier();
+        double effectiveResistance = rolledResistance * generatorMultiplier * fieldMultiplier
+                + calibration.resistanceBonus();
+        return usable.applyHit(Math.max(0, damage - effectiveResistance), false);
+    }
+
     /** Physical attacks bypass shields; an active shield completely blocks its final hit. */
     public HitResult resolveHit(double damageAfterArmor, boolean physical) {
         return applyHit(damageAfterArmor, physical || !active());
