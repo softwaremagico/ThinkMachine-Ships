@@ -5,6 +5,7 @@ public final class FiringRules {
     public enum Mode { SINGLE, BURST, SALVO, FULL }
     public record Attack(int ammunition, int hitModifier, int damageDiceBonus) { }
     public record Range(boolean allowed, int hitModifier) { }
+    public enum SurfaceAttack { ALLOWED, HEAT_RESISTANT_AMMUNITION_REQUIRED, DISALLOWED, CONTRADICTORY, NOT_SPECIFIED }
 
     private FiringRules() { }
 
@@ -185,6 +186,18 @@ public final class FiringRules {
             case MEDIUM_MESON -> 4;
             case HEAVY_MESON -> 6;
             default -> throw new IllegalArgumentException("Weapon is not a meson cannon");
+        };
+    }
+
+    /** Published cases for attacking a planet's surface from orbit. */
+    public static SurfaceAttack surfaceAttack(Weapon weapon) {
+        return switch (java.util.Objects.requireNonNull(weapon)) {
+            case LIGHT_MESON, MEDIUM_MESON, HEAVY_PLASMA -> SurfaceAttack.ALLOWED;
+            case LIGHT_PLASMA, MEDIUM_PLASMA -> SurfaceAttack.DISALLOWED;
+            case HEAVY_PROJECTILE -> SurfaceAttack.HEAT_RESISTANT_AMMUNITION_REQUIRED;
+            // The text mentions light and medium guns, then gives a cadence for the heavy gun.
+            case HEAVY_MESON -> SurfaceAttack.CONTRADICTORY;
+            default -> SurfaceAttack.NOT_SPECIFIED;
         };
     }
 

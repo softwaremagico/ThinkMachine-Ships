@@ -38,6 +38,7 @@ public final class RecoveryRules {
 
     public record Cannibalization(SystemDamageState remainingSystem, Patch category, int patches, int hours) { }
     public record NanoRepair(SystemDamageState system, int patchesUsed) { }
+    public record NanoHullRepair(int damageRemaining, int patchesUsed) { }
     private RecoveryRules() { }
 
     public static Salvage salvage(int d20) {
@@ -127,5 +128,14 @@ public final class RecoveryRules {
             return new NanoRepair(system, 0);
         }
         return new NanoRepair(system.repairOneGrade(), 1);
+    }
+
+    /** Exactly one roll is supplied per lost hull vitality point; each repair consumes one patch. */
+    public static NanoHullRepair nanoengineerHullRepair(int lostVitality, int matchingPatches, int... rolls) {
+        if (lostVitality < 0 || rolls.length != lostVitality) {
+            throw new IllegalArgumentException("Expected one roll per lost hull vitality point");
+        }
+        int restored = OperatingRules.nanobotRepairCapacity(rolls, matchingPatches);
+        return new NanoHullRepair(lostVitality - restored, restored);
     }
 }

@@ -6,6 +6,17 @@ import static org.testng.Assert.*;
 
 public class FiringRecoveryTest {
     @Test
+    public void publishedSurfaceAttacksIdentifyAmmunitionRequirementsAndContradictoryMesonText() {
+        assertEquals(FiringRules.surfaceAttack(Weapon.LIGHT_MESON), FiringRules.SurfaceAttack.ALLOWED);
+        assertEquals(FiringRules.surfaceAttack(Weapon.MEDIUM_MESON), FiringRules.SurfaceAttack.ALLOWED);
+        assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_MESON), FiringRules.SurfaceAttack.CONTRADICTORY);
+        assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_PLASMA), FiringRules.SurfaceAttack.ALLOWED);
+        assertEquals(FiringRules.surfaceAttack(Weapon.MEDIUM_PLASMA), FiringRules.SurfaceAttack.DISALLOWED);
+        assertEquals(FiringRules.surfaceAttack(Weapon.HEAVY_PROJECTILE),
+                FiringRules.SurfaceAttack.HEAT_RESISTANT_AMMUNITION_REQUIRED);
+    }
+
+    @Test
     public void repeatingBlasterRechargeHasOneAttemptPerTurnAndLongBurstDelay() {
         FiringRules.BlasterRecharge burst = FiringRules.blasterRechargeAfterBurst(FiringRules.RepeatingBlasterMode.BURST, 2);
         assertTrue(burst.canAttempt(2));
@@ -127,6 +138,9 @@ public class FiringRecoveryTest {
                 new RecoveryRules.NanoRepair(new SystemDamageState(4, 1), 1));
         assertEquals(RecoveryRules.nanoengineerRepair(damaged, 6, 1), new RecoveryRules.NanoRepair(damaged, 0));
         assertEquals(RecoveryRules.nanoengineerRepair(damaged, 5, 0), new RecoveryRules.NanoRepair(damaged, 0));
+        assertEquals(RecoveryRules.nanoengineerHullRepair(3, 10, 4, 5, 6), new RecoveryRules.NanoHullRepair(1, 2));
+        assertEquals(RecoveryRules.nanoengineerHullRepair(3, 1, 4, 5, 6), new RecoveryRules.NanoHullRepair(2, 1));
+        expectThrows(IllegalArgumentException.class, () -> RecoveryRules.nanoengineerHullRepair(3, 1, 5, 6));
     }
 
     @Test
